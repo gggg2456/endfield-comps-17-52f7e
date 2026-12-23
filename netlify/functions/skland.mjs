@@ -1,8 +1,8 @@
 // Netlify Functions v2 (Web 标准 Request -> Response) 入口，复用 server/skland-core.mjs。
-// Serverless 下仅保证代码/凭证同步；扫码轮询返回中性提示。
+// 使用内存会话完成分步扫码（create -> check -> exchange -> box/fetch），每次请求只做少量上游调用，避免 Netlify 单请求超时。
 import { createSklandCore } from "../../server/skland-core.mjs";
 
-const core = createSklandCore({ statelessQr: true });
+const core = createSklandCore({});
 
 export default async function handler(request, context) {
   try {

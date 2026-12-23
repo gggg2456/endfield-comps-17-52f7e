@@ -8347,7 +8347,6 @@
       var st = String(d.status || "").toLowerCase();
       if (st === "confirmed") {
         if (d.box) { var b = d.box; b.sessionId = b.sessionId || sklandState.flowSid || ""; sklandApplySyncData(b, b.sessionId); return; }
-        if (!d.scanCode) { sklandFail(new Error("缺少扫码确认码")); return; }
         sklandSetStatus("已确认，正在换取会话…", false);
         var exchBody = { ticket: ticket };
         if (d.scanCode) exchBody.scanCode = d.scanCode;
@@ -8366,7 +8365,14 @@
       else if (st === "failed" || st === "error") { sklandSetStatus("当前无法自动同步，请使用手动勾选 / 文件导入", false); return; }
       sklandState.qrTimer = setTimeout(function () { sklandPollQr(ticket, device); }, 2000);
     }).catch(function (e) {
+      var msg = (e && e.message) || "";
       var remain = (sklandState.qrExpiresAt || 0) - Date.now();
+      if (/会话不存在|过期|已失效/.test(msg)) {
+        sklandSetStatus("扫码会话已失效，请点击刷新二维码重新生成", false);
+        var w3 = document.getElementById("skland-qr-wrap"); if (w3) w3.innerHTML = '<span>扫码会话已失效，请刷新二维码</span>';
+        sklandCountdownStop();
+        return;
+      }
       if (remain > 0) {
         sklandSetStatus("后端正在唤醒，请稍候重试", false);
         sklandState.qrTimer = setTimeout(function () { sklandPollQr(ticket, device); }, 3000);
