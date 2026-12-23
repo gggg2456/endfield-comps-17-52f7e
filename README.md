@@ -320,7 +320,7 @@ python tools/make_report.py        # 回填 P0-EXEC.yml（90 行 P0）/ P1-TARGE
   2. 直接打开「我的 Box → 森空岛同步」，在弹窗「代理地址」里填写服务地址（如 `http://127.0.0.1:8787` 或已部署的 HTTPS 地址）并点击「保存代理地址」，保存到 `localStorage["ef_skland_proxy_base"]`（优先级高于页面默认值）。
 - 用户端「森空岛同步」弹窗只保留登录功能：扫码登录（二维码/120 秒倒计时/轮询）与代码/凭证输入；登录前必须勾选协议（默认不勾选）：《用户协议》《隐私政策》可点开，未勾选时扫码/凭证按钮锁定并提示「请先阅读并同意《用户协议》与《隐私政策》。」；协议内容为本工具为社区非官方工具、与鹰角网络/森空岛无隶属关系，凭证仅用于获取当前账号干员 Box、不保存账号密码，仅提交给配置的同步后端并在服务端内存短期使用、不写入浏览器持久存储/URL/日志，用户可随时断开会话/清空 Box，手动勾选/文件导入无需登录。
 - 未配置/连不上时显示中性提示「请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入。」，不出现部署引导、405 红错、空白二维码框、假条款勾选；手动勾选/文件导入/粘贴名单继续兜底。
-- 同步弹窗固定提供「代理地址」输入框（默认取 `window.__SKLAND_PROXY_BASE__`，空时占位 `http://127.0.0.1:8787`，可修改并保存到 `localStorage["ef_skland_proxy_base"]`）；扫码登录与代码/凭证输入（data.content / OAuth 代码 / cred,token）始终可见；未配置/失败只显示中性提示，不出现 405 红错、空白二维码框、假条款勾选；手动/文件/粘贴名单兜底。部署按钮/步骤只保留在本 README。
+- 登录弹窗不再显示「代理地址」；站长通过 `window.__SKLAND_PROXY_BASE__` 内置默认地址（当前 Netlify），调试时仍可写入 `localStorage["ef_skland_proxy_base"]` 覆盖；扫码登录与代码/凭证输入（data.content / OAuth 代码 / cred,token）始终可见；未配置/失败只显示中性提示，不出现 405 红错、空白二维码框、假条款勾选；手动/文件/粘贴名单兜底。
 - 凭证输入支持 `data.content` 原始 JSON、单独 OAuth 代码或 `cred,token` 完整凭证；提交给配置的代理后由后端换取会话并写入 Box。
 
 ## 用户端森空岛登录体验
@@ -387,7 +387,7 @@ python tools/make_report.py        # 回填 P0-EXEC.yml（90 行 P0）/ P1-TARGE
 
 ## Netlify 后端已部署并回填
 
-- 前端默认代理地址：`https://gilded-vacherin-d51c84.netlify.app`（`window.__SKLAND_PROXY_BASE__`）；弹窗「代理地址」仍可手动覆盖并保存到 `localStorage["ef_skland_proxy_base"]`。
+- 前端默认代理地址：`https://gilded-vacherin-d51c84.netlify.app`（`window.__SKLAND_PROXY_BASE__`）；登录弹窗不显示代理地址，调试可通过 `localStorage["ef_skland_proxy_base"]` 覆盖。
 - 实测 `GET /health` 与 `/api/skland/health` 返回 `{"ok":true,"service":"skland-proxy","runtime":"node","backend":"skland-kit","version":"0.3.5"}`；CORS 预检对 `https://gggg2456.github.io` 返回 204，`Access-Control-Allow-Headers: Content-Type, Accept, X-Session-Id`。
 - Netlify 扫码：已实现无状态扫码（`statelessQr`）：`/qr/create` 返回设备 dId，`/qr/check` 在确认后于同一次请求内完成换取会话与拉取角色卡，不向浏览器返回 scanCode/token/cred；前端用 `vendor/qrcode.js` 将 `hypergryph://scan_login?...` 转成二维码图片显示。若 Netlify 函数超时或上游失败，请改用「代码 / 凭证输入」或本地常驻后端扫码。
 - 注意 Netlify 新站点默认 Private（401 Login Redirect），需在 Site configuration → General → Visitor access 改为 Public。

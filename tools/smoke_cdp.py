@@ -3667,7 +3667,7 @@ def run_checks(env, only):
                    agree: !!ag, agreeChecked: ag ? ag.checked : true,
                    deployLeak: /render|vercel|一键部署|部署后端|部署步骤/i.test(t),
                    advanced: !adv, advancedHidden: true,
-                   proxyInput: !!pi, placeholder: pi ? pi.getAttribute('placeholder') : '', proxyVisible: !!(pi && pi.offsetParent !== null),
+                   noProxy: !pi && t.indexOf('代理地址') < 0,
                    qr: !!q, cred: !!imp,
                    qrLocked: q ? q.getAttribute('aria-disabled') : '',
                    credLocked: imp ? imp.getAttribute('aria-disabled') : '' };""")
@@ -3715,9 +3715,8 @@ def run_checks(env, only):
             else { out = { error: 'unexpected' }; st = 404; }
             return Promise.resolve(new Response(JSON.stringify(out), {status: st, headers:{'Content-Type':'application/json'}}));
           };
-          document.getElementById('skland-proxy-input').value = 'http://127.0.0.1:8787';
-          document.querySelector('#skland-modal [data-skland-modal-action=\"save-proxy\"]').click(); return 1;""")
-        saved = cdp.js("return localStorage.getItem('ef_skland_proxy_base') || '';")
+          window.__SKLAND_PROXY_BASE__ = '/api/skland'; localStorage.removeItem('ef_skland_proxy_base'); return 1;""")
+        saved = cdp.js("return window.__SKLAND_PROXY_BASE__ || '';")
         cdp.js("const nb=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='BOX & 库存'); if(nb) nb.click(); return 1;")
         cdp.wait_for("!document.getElementById('view-inventory').hidden", 8)
         time.sleep(0.3)
@@ -3756,22 +3755,22 @@ def run_checks(env, only):
         cdp.wait_for("document.body && document.body.dataset.ready === '1'", 12)
         ok = (side0["exists"] and side0["btn"] and "账号登录 / 森空岛同步" in side0["text"]
               and okModal and not gate["hasTerms"] and not gate["deployLeak"] and gate["agree"] and not gate["agreeChecked"]
-              and gate["advanced"] and gate["proxyInput"] and gate["proxyVisible"] and gate["placeholder"] == "http://127.0.0.1:8787" and gate["qr"] and gate["cred"]
+              and gate["advanced"] and gate["noProxy"] and gate["qr"] and gate["cred"]
               and gate["qrLocked"] == "true" and gate["credLocked"] == "true"
               and unagreed["status"] == "请先阅读并同意《用户协议》与《隐私政策》。" and unagreed["calls"] == 0 and not unagreed["img"] and not unagreed["red"]
               and okTerms and all(x in terms for x in needTerms) and okPriv
               and agreed["qr"] == "false" and agreed["cred"] == "false" and agreed["stored"] == "1"
               and okNeutral and neutral["calls"] == 0 and not neutral["img"] and not neutral["red"]
-              and saved == "http://127.0.0.1:8787"
+              and saved == "/api/skland"
               and okLogin and "管理员A" in login["panel"] and "森空岛已同步 · 已拥有 1 / 36" in login["sideText"] and not login["navHasAccount"]
               and any("/api/skland/token" in c["url"] for c in login["calls"]) and all("/api/skland/" in c["url"] for c in login["calls"])
               and all(c["cred"] == "omit" for c in login["calls"])
               and not login["credInStorage"] and not login["credInUrl"] and login["credInputLeft"] == "" and not login["inHtml"] and login["modalClosed"]
               and "账号登录 / 森空岛同步" in cleared["sideText"] and cleared["chars"] == [] and cleared["hasStart"] and cleared["kv"] == 0)
-        return ok, "未登录侧栏=%s/入口=%s；弹窗无部署内容=%s、协议默认未勾=%s、代理占位=%s；未勾选提示=%s（无请求=%s/无图=%s/无红错=%s）；协议弹窗 %s；勾选后按钮=%s/%s 已存=%s；未配置中性提示=%s（无请求=%s/无红错=%s）；保存代理=%s；凭证导入→Box=%s、侧栏=%s、凭证不落盘=%s/%s/%s/%s；清空 Box→侧栏=%s、入口=%s、kv=%s" % (
-            side0["exists"], side0["btn"], not gate["deployLeak"], not gate["agreeChecked"], gate["placeholder"], unagreed["status"],
+        return ok, "未登录侧栏=%s/入口=%s；弹窗无部署内容=%s、协议默认未勾=%s、不显示代理地址=%s；未勾选提示=%s（无请求=%s/无图=%s/无红错=%s）；协议弹窗 %s；勾选后按钮=%s/%s 已存=%s；未配置中性提示=%s（无请求=%s/无红错=%s）；凭证导入→Box=%s、侧栏=%s、凭证不落盘=%s/%s/%s/%s；清空 Box→侧栏=%s、入口=%s、kv=%s" % (
+            side0["exists"], side0["btn"], not gate["deployLeak"], not gate["agreeChecked"], gate["noProxy"], unagreed["status"],
             unagreed["calls"] == 0, not unagreed["img"], not unagreed["red"], all(x in terms for x in needTerms),
-            agreed["qr"], agreed["cred"], agreed["stored"], okNeutral, neutral["calls"] == 0, not neutral["red"], saved,
+            agreed["qr"], agreed["cred"], agreed["stored"], okNeutral, neutral["calls"] == 0, not neutral["red"],
             okLogin, login["sideText"], not login["credInStorage"], not login["credInUrl"], not login["inHtml"], login["credInputLeft"] == "",
             cleared["sideText"], cleared["hasStart"], cleared["kv"] == 0)
     do("P0-92", "森空岛用户端：协议未勾选阻断/可点开真实条款、无部署内容、高级设置折叠、侧栏登录入口、中性提示、凭证不落地", p0_92)

@@ -346,17 +346,17 @@
   .home-meta{font-size:11px;color:var(--dim);margin:0 0 8px}
   .home-meta code{font-family:var(--mono);color:var(--accent)}
   .home-disclaimer{font-size:11px;color:#E0B45E;margin:0}
-  .home-stats{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+  .home-stats{display:flex;flex-wrap:wrap;gap:12px;margin:0 0 22px}
   .home-stats span{font-size:12px;border:1px solid var(--line-strong);background:var(--panel);padding:7px 10px;color:#C9D2DC}
   .home-stats b{color:var(--accent);font-family:var(--mono)}
-  .home-sec{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);margin:16px 0 8px}
-  .home-styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;margin-bottom:14px}
-  .home-style-card{display:flex;flex-direction:column;gap:6px;text-align:left;border:1px solid var(--line);background:var(--panel);padding:13px;cursor:pointer;color:#C9D2DC}
+  .home-sec{font-family:var(--mono);font-size:11px;letter-spacing:.12em;color:var(--accent);margin:26px 0 12px}
+  .home-styles{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:18px;margin-bottom:24px}
+  .home-style-card{display:flex;flex-direction:column;gap:10px;text-align:left;border:1px solid var(--line);background:var(--panel);padding:16px;cursor:pointer;color:#C9D2DC}
   .home-style-card:hover{border-color:var(--accent)}
   .hs-name{font-size:15px;color:var(--text)}
   .hs-core{font-size:11px;color:var(--dim)}
   .hs-count{font-family:var(--mono);font-size:10px;color:var(--muted)}
-  .home-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-bottom:14px}
+  .home-quick{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;margin-bottom:24px}
   .home-quick-card{display:flex;flex-direction:column;gap:5px;text-align:left;border:1px solid var(--line);background:var(--panel);padding:12px;cursor:pointer;color:#C9D2DC}
   .home-quick-card:hover{border-color:var(--accent)}
   .home-quick-card b{font-size:13px;color:var(--text);font-weight:600}
@@ -684,7 +684,7 @@
   .gs-item:hover,.gs-item.is-active{background:rgba(124,196,255,.10)}
   .gs-item small{display:block;color:var(--dim);font-size:10px}
   .gs-empty{padding:8px;color:var(--dim);font-size:11px}
-  .fx-event-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch;margin:0 0 14px}
+  .fx-event-bar{display:flex;flex-wrap:wrap;gap:14px;align-items:stretch;margin:0 0 18px}
   .fx-event-card{flex:1 1 260px;border:1px solid var(--line);background:linear-gradient(135deg,rgba(124,196,255,.06),rgba(224,180,94,.04));padding:10px 12px}
   .fx-event-kicker{font:10px var(--mono);color:var(--accent);letter-spacing:.04em}
   .fx-event-clock{font:700 20px/1.3 var(--mono);color:var(--text);margin:4px 0 2px}
@@ -813,7 +813,7 @@
   .fx-reveal{opacity:0}
   .fx-reveal.is-in{opacity:1;animation:fxRise .55s cubic-bezier(.2,.8,.2,1) both;animation-delay:calc(var(--fx-i,0)*45ms)}
   @keyframes fxRise{from{opacity:0;translate:0 18px}to{opacity:1;translate:0 0}}
-  .fx-magnetic{transition:transform .18s cubic-bezier(.2,.9,.25,1.2);will-change:transform}
+  .fx-magnetic{transform:none !important;transition:none !important;will-change:auto}
   .fx-expand-overlay{position:fixed;inset:0;z-index:260;background:rgba(5,7,9,.82);backdrop-filter:blur(8px);display:flex;align-items:center;justify-content:center;padding:18px;animation:fxFade .18s ease}
   .fx-expand-card{background:var(--panel);border:1px solid var(--line-strong);border-radius:8px;max-width:min(940px,94vw);max-height:88vh;overflow:auto;padding:16px;box-shadow:0 24px 80px rgba(0,0,0,.55)}
   .fx-expand-close{position:sticky;top:0;float:right;z-index:2}
@@ -828,7 +828,7 @@
   .fx-overview-card{border:1px solid var(--line-strong);background:var(--panel);color:var(--text);padding:14px;text-align:left;cursor:pointer;font-family:inherit;font-size:13px;transition:transform .2s,border-color .2s}
   .fx-overview-card:hover{transform:translateY(-3px) scale(1.02);border-color:var(--accent)}
   .fx-overview-card small{display:block;color:var(--dim);font-size:10px;margin-top:4px}
-  .fx-carousel{position:relative;height:150px;margin:10px 0 18px;perspective:900px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(135deg,rgba(124,196,255,.06),rgba(224,180,94,.04));}
+  .fx-carousel{position:relative;height:150px;margin:14px 0 24px;perspective:900px;overflow:hidden;border:1px solid var(--line);background:linear-gradient(135deg,rgba(124,196,255,.06),rgba(224,180,94,.04));}
   .fx-carousel-stage{position:absolute;inset:0;transform-style:preserve-3d}
   .fx-slide{position:absolute;left:50%;top:50%;width:min(420px,72%);min-height:96px;margin-left:calc(min(420px,72%)/-2);margin-top:-48px;padding:12px 14px;border:1px solid var(--line-strong);background:rgba(17,20,24,.92);color:var(--text);border-radius:8px;transition:transform .55s cubic-bezier(.2,.8,.2,1),opacity .45s,filter .45s;opacity:0;pointer-events:none;backface-visibility:hidden;box-shadow:0 12px 30px rgba(0,0,0,.35)}
   .fx-slide.is-active{transform:translateX(0) rotateY(0deg) scale(1);opacity:1;pointer-events:auto}
@@ -8235,9 +8235,7 @@
       '<p class="plan-note">支持 data.content 原始 JSON、单独 OAuth 代码或 cred,token 完整凭证；凭证等同于登录权限，仅提交给同步后端，不在浏览器持久保存。</p>' +
       '<div class="bp-actions"><button class="btn-ghost is-locked" type="button" data-skland-modal-action="import-cred" aria-disabled="true">导入凭证</button>' +
       '<button class="btn-ghost" type="button" data-skland-modal-action="cancel">取消</button></div>' +
-      '<div class="bp-sec">代理地址</div>' +
-      '<div class="riic-row"><input type="text" id="skland-proxy-input" style="flex:1 1 220px" value="' + esc(sklandProxyBase()) + '" placeholder="' + esc(sklandProxyPlaceholder()) + '"><button class="btn-ghost" type="button" data-skland-modal-action="save-proxy">保存代理地址</button></div>' +
-      '<p class="plan-note">默认使用站长内置的同步地址；也可在此填写并保存到本机 localStorage，用于调试或更换代理。</p></div>';
+      '</div>';
     m.hidden = false;
     sklandUpdateAgreeUI();
   }
@@ -9968,10 +9966,7 @@
   document.addEventListener("pointermove", function (e) {
     var spot = e.target && e.target.closest && e.target.closest(".fx-spot");
     if (spot) { var r = spot.getBoundingClientRect(); spot.style.setProperty("--fx-mx", (e.clientX - r.left) + "px"); spot.style.setProperty("--fx-my", (e.clientY - r.top) + "px"); }
-    var mag = e.target && e.target.closest && e.target.closest("[data-fx-magnet]");
-    if (mag) { var mr = mag.getBoundingClientRect(); var dx = (e.clientX - (mr.left + mr.width / 2)) * 0.14; var dy = (e.clientY - (mr.top + mr.height / 2)) * 0.14; mag.style.transform = "translate(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px)"; }
   });
-  document.addEventListener("pointerleave", function () { $$(".fx-magnetic").forEach(function (b) { if (b.style.transform) b.style.transform = ""; }); });
   document.addEventListener("click", function (e) {
     var t = e.target;
     if (!t || !t.closest) return;
