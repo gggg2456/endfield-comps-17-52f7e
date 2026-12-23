@@ -3242,7 +3242,7 @@ def run_checks(env, only):
         cdp.wait_for("!document.getElementById('skland-modal').hidden", 6)
         cdp.js("const ag=document.getElementById('skland-agree'); if(ag && !ag.checked) ag.click(); return 1;")
         cdp.js("const q = document.querySelector('#skland-modal [data-skland-modal-action=\"qr\"]'); if (q) q.click(); return 1;")
-        okErr = cdp.wait_for("(() => { const el = document.getElementById('skland-status'); return el && el.textContent.indexOf('请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入。') >= 0; })()", 6)
+        okErr = cdp.wait_for("(() => { const el = document.getElementById('skland-status'); return el && el.textContent.indexOf('请先启动或部署 skland-proxy 后端，或使用代码/凭证输入；也可改用手动勾选 / 文件导入。') >= 0; })()", 6)
         err = cdp.jsjson("""
           return { status: (document.getElementById('skland-status') || {}).textContent || '',
                    chars: JSON.parse(localStorage.getItem('endfield_owned_ops') || '[]'),
@@ -3329,7 +3329,7 @@ def run_checks(env, only):
             ("c29", cleared["panelKv"] == 0),
             ("c30", any("/api/skland/clear" in u for u in cleared["calls"])),
             ("c31", okErr),
-            ("c32", "请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入。" in err["status"]),
+            ("c32", "请先启动或部署 skland-proxy 后端，或使用代码/凭证输入；也可改用手动勾选 / 文件导入。" in err["status"]),
             ("c33", True),
             ("c34", set(err["chars"]) == set(manual["chars"])),
             ("c35", set(err["weapons"]) == set(manual["weapons"])),
@@ -3695,7 +3695,7 @@ def run_checks(env, only):
           return { qr: q ? q.getAttribute('aria-disabled') : '', cred: imp ? imp.getAttribute('aria-disabled') : '',
                    stored: (()=>{ try{return sessionStorage.getItem('ef_skland_agreed')||''}catch(e){return ''} })() };""")
         cdp.js("document.querySelector('#skland-modal [data-skland-modal-action=\"qr\"]').click(); return 1;")
-        okNeutral = cdp.wait_for("(() => { const el=document.getElementById('skland-status'); return el && el.textContent === '请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入。'; })()", 6)
+        okNeutral = cdp.wait_for("(() => { const el=document.getElementById('skland-status'); return el && el.textContent === '请先启动或部署 skland-proxy 后端，或使用代码/凭证输入；也可改用手动勾选 / 文件导入。'; })()", 6)
         neutral = cdp.jsjson("""
           return { calls: window.__calls92.length, img: !!document.getElementById('skland-qr-img'),
                    wrap: (document.getElementById('skland-qr-wrap') || {}).textContent || '',

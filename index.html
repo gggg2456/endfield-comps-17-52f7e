@@ -8090,7 +8090,6 @@
     var val = (typeof window !== "undefined" && typeof window.__SKLAND_PROXY_BASE__ === "string") ? window.__SKLAND_PROXY_BASE__.trim() : "";
     return val.replace(/\/+$/, "");
   }
-  function sklandProxyPlaceholder() { return sklandProxyBase() || "http://127.0.0.1:8787"; }
   function sklandApiBase() {
     var b = sklandProxyBase();
     if (!b) return "";
@@ -8127,7 +8126,7 @@
     var fixed = '<p class="plan-note">森空岛仅同步账号信息、干员与武器，材料、基质、资源库存暂不支持自动同步</p>';
     if (!a) {
       return '<div class="skland-panel"><div class="bp-actions"><button class="btn-ghost" type="button" data-skland-action="start">森空岛同步（扫码 / 凭证）</button></div>' +
-        '<p class="plan-note">请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入；仍可使用 手动勾选 / 文件导入 / 粘贴名单导入。</p>' + fixed + '</div>';
+        '<p class="plan-note">请先启动或部署 skland-proxy 后端，或使用代码/凭证输入；也可改用手动勾选 / 文件导入 / 粘贴名单导入。</p>' + fixed + '</div>';
     }
     var f = sklandState.fields || {};
     var level = sklandPick(f, ["level", "accountLevel", "roleLevel", "lv"]);
@@ -8284,7 +8283,7 @@
       sklandApplySyncData(d, d.sessionId);
     }).catch(function (e) { if (inp) inp.value = ""; sklandFail(e); });
   }
-  function sklandNeutralConnectMsg() { return "请先启动或部署 skland-proxy 后端，或填写可用的 HTTPS 代理地址；也可改用手动勾选 / 文件导入。"; }
+  function sklandNeutralConnectMsg() { return "请先启动或部署 skland-proxy 后端，或使用代码/凭证输入；也可改用手动勾选 / 文件导入。"; }
   function sklandCountdownStart() {
     sklandState.qrExpiresAt = Date.now() + 120000;
     if (sklandState.cdTimer) clearInterval(sklandState.cdTimer);
@@ -9131,13 +9130,6 @@
     var sklandModalAct = t.closest("[data-skland-modal-action]");
     if (sklandModalAct) {
       var sma = sklandModalAct.getAttribute("data-skland-modal-action");
-      if (sma === "save-proxy") {
-        var pi = document.getElementById("skland-proxy-input");
-        var pv = (pi && pi.value || "").trim().replace(/\/+$/, "");
-        try { if (pv) localStorage.setItem(SKLAND_PROXY_KEY, pv); else localStorage.removeItem(SKLAND_PROXY_KEY); } catch (e) {}
-        sklandSetStatus(pv ? "代理地址已保存：" + pv : "代理地址已清空；请填写或使用手动/文件导入", false);
-        return;
-      }
       if (sma === "qr" || sma === "retry") { sklandStartQr(); return; }
       if (sma === "import-cred") { sklandImportCred(); return; }
       if (sma === "cancel") { closeModal("skland-modal"); return; }
