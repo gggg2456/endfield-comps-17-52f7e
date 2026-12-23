@@ -183,7 +183,11 @@ async function statelessQrCheck(ticket, device, origin) {
     const payload = await fetchPayload(client);
     if (!payload.characters.length) return jsonResponse(404, { error: "该账号终末地角色未返回干员列表" }, origin);
     return jsonResponse(200, { status: "confirmed", box: { ...payload, sessionId: rid() } }, origin);
-  } catch (e) { return jsonResponse(502, { error: "扫码状态查询或确认失败，请刷新重试" }, origin); }
+  } catch (e) {
+    const mapped = scanStatusFromError(e);
+    if (mapped) return jsonResponse(200, { status: mapped }, origin);
+    return jsonResponse(502, { error: "扫码状态查询或确认失败，请刷新重试" }, origin);
+  }
 }
 async function handleWeb(request) {
   purge();
