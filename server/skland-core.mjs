@@ -1,10 +1,10 @@
 // 可复用森空岛代理核心：skland-kit 真实设备 dId/签名、扫码/凭证流程、多用户 X-Session-Id 会话隔离、TTL、限流与 CORS。
 // Node 适配器（server/skland-proxy.mjs / Render / 本地）复用本模块。
 // token/cred/scanCode/data.content 只驻留服务端内存，不写日志、不返回前端、不持久化。
-import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY } from "skland-kit";
+import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY } from "skland-kit";
 
 export function createSklandCore(options = {}) {
-const ALLOWED_ORIGINS = new Set(["https://gggg2456.github.io", "https://endfield-comps-17.vercel.app"]);
+const ALLOWED_ORIGINS = new Set(["https://gggg2456.github.io", "https://gilded-vacherin-d51c84.netlify.app"]);
 const ALLOW_LOCAL_RE = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 const TTL = 10 * 60 * 1000;
 const sessions = new Map();
@@ -153,6 +153,29 @@ async function fetchPayload(client, role) {
   if (!acct.nickname) acct.nickname = chosen.name;
   return { ...out, account: acct, roles, selectedRole: chosen };
 }
+async function statelessQrCheck(ticket, device, origin) {
+  if (!ticket || !device) return jsonResponse(400, { error: "缺少扫码票据或设备标识" }, origin);
+  try {
+    const client = createClient({ timeout: 30000 });
+    await client.storage.setItems([{ key: STORAGE_DID_KEY, value: device }]);
+    const st = await client.collections.hypergryph.getScanStatus(ticket);
+    const raw = String(st?.scanStatus ?? st?.status ?? "").toLowerCase();
+    const scanCode = st?.scanCode || st?.scan_code || "";
+    let status = "pending";
+    if (scanCode) status = "confirmed";
+    else if (raw.includes("scan")) status = "scanned";
+    else if (raw.includes("expire")) status = "expired";
+    else if (raw.includes("cancel")) status = "canceled";
+    else if (raw.includes("fail") || raw.includes("error")) status = "failed";
+    if (status !== "confirmed") return jsonResponse(200, { status }, origin);
+    const oauth = await client.collections.hypergryph.getOAuthTokenByScanCode(scanCode);
+    const grant = await client.collections.hypergryph.grantAuthorizeCode(oauth);
+    await client.signIn(grant.code);
+    const payload = await fetchPayload(client);
+    if (!payload.characters.length) return jsonResponse(404, { error: "该账号终末地角色未返回干员列表" }, origin);
+    return jsonResponse(200, { status: "confirmed", box: { ...payload, sessionId: rid() } }, origin);
+  } catch (e) { return jsonResponse(502, { error: "扫码状态查询或确认失败，请刷新重试" }, origin); }
+}
 async function handleWeb(request) {
   purge();
   const origin = request.headers.get("origin") || "";
@@ -178,6 +201,10 @@ async function handleWeb(request) {
   }
   if (request.method === "GET" && path === "/api/skland/qr/check") {
     const ticket = url.searchParams.get("ticket") || "";
+    if (options.statelessQr) {
+      const device = url.searchParams.get("device") || "";
+      if (device && device !== "skland-kit") return statelessQrCheck(ticket, device, origin);
+    }
     const key = sid + "|" + ticket;
     const scan = scans.get(key);
     if (!scan) return jsonResponse(404, { error: "会话不存在或已过期" }, origin);
@@ -211,7 +238,9 @@ async function handleWeb(request) {
       const ipScans = [...scans.values()].filter((v) => v.ip === ip).length;
       if (sidScans >= 3 || ipScans >= 20) return jsonResponse(429, { error: "扫码会话过多，请稍后再试", code: "TOO_MANY_SCANS" }, origin);
       scans.set(sid + "|" + ticket, { client, created: Date.now(), scanCode: "", ip });
-      return jsonResponse(200, { ticket, qrUrl, device: "skland-kit" }, origin);
+      let device = "skland-kit";
+      if (options.statelessQr) { try { device = (await client.storage.getItem(STORAGE_DID_KEY)) || device; } catch (e) {} }
+      return jsonResponse(200, { ticket, qrUrl, device }, origin);
     } catch (e) { return jsonResponse(502, { error: "扫码上游不可用，请稍后重试" }, origin); }
   }
   if (path === "/api/skland/auth/exchange") {

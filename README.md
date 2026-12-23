@@ -384,3 +384,10 @@ python tools/make_report.py        # 回填 P0-EXEC.yml（90 行 P0）/ P1-TARGE
 - 当前 `*.vercel.app` 域名在部分网络不可达（DNS 被解析到受限地址），已移除 Vercel 默认代理地址；前端恢复空默认，仍可在弹窗「代理地址」手动填写。
 - 新增 `netlify.toml` 与 `netlify/functions/skland.mjs`（Netlify Functions v2，复用 `server/skland-core.mjs`）：`/api/skland/*` 与 `/health` 由函数处理，代码/凭证同步在单次请求内完成；扫码轮询在 Serverless 下返回中性提示「当前部署不支持扫码轮询，请使用下方代码/凭证输入；如需扫码请使用本地常驻 Node 后端」。
 - 部署步骤：打开 `https://app.netlify.com/start/deploy?repository=https://github.com/gggg2456/endfield-comps-17` → GitHub 登录授权 → 直接 Deploy（Build command 保持 `echo skip`，Functions 目录 `netlify/functions`）→ 得到 `https://xxxx.netlify.app`；打开 `/health` 应为 200；把该地址填入站点弹窗「代理地址」即可用凭证/代码同步。
+
+## Netlify 后端已部署并回填
+
+- 前端默认代理地址：`https://gilded-vacherin-d51c84.netlify.app`（`window.__SKLAND_PROXY_BASE__`）；弹窗「代理地址」仍可手动覆盖并保存到 `localStorage["ef_skland_proxy_base"]`。
+- 实测 `GET /health` 与 `/api/skland/health` 返回 `{"ok":true,"service":"skland-proxy","runtime":"node","backend":"skland-kit","version":"0.3.5"}`；CORS 预检对 `https://gggg2456.github.io` 返回 204，`Access-Control-Allow-Headers: Content-Type, Accept, X-Session-Id`。
+- Netlify 扫码：已实现无状态扫码（`statelessQr`）：`/qr/create` 返回设备 dId，`/qr/check` 在确认后于同一次请求内完成换取会话与拉取角色卡，不向浏览器返回 scanCode/token/cred；若 Netlify 函数超时或上游失败，请改用「代码 / 凭证输入」（`data.content`、OAuth 代码、`cred,token`）或本地 `npm start` 常驻后端扫码。
+- 注意 Netlify 新站点默认 Private（401 Login Redirect），需在 Site configuration → General → Visitor access 改为 Public。

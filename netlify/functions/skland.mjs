@@ -2,7 +2,7 @@
 // Serverless 下仅保证代码/凭证同步；扫码轮询返回中性提示。
 import { createSklandCore } from "../../server/skland-core.mjs";
 
-const core = createSklandCore({ rejectQrOnVercel: true });
+const core = createSklandCore({ statelessQr: true });
 
 export default async function handler(request, context) {
   try {
