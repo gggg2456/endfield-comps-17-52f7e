@@ -325,5 +325,5 @@ async function handleWeb(request) {
   return jsonResponse(404, { error: "not found" }, origin);
 }
 
-  return { handleWeb };
+  return { handleWeb, fetchPayload };
 }

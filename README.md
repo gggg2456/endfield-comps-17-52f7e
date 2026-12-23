@@ -391,3 +391,16 @@ python tools/make_report.py        # 回填 P0-EXEC.yml（90 行 P0）/ P1-TARGE
 - 实测 `GET /health` 与 `/api/skland/health` 返回 `{"ok":true,"service":"skland-proxy","runtime":"node","backend":"skland-kit","version":"0.3.5"}`；CORS 预检对 `https://gggg2456.github.io` 返回 204，`Access-Control-Allow-Headers: Content-Type, Accept, X-Session-Id`。
 - Netlify 扫码：已实现无状态扫码（`statelessQr`）：`/qr/create` 返回设备 dId，`/qr/check` 在确认后于同一次请求内完成换取会话与拉取角色卡，不向浏览器返回 scanCode/token/cred；前端用 `vendor/qrcode.js` 将 `hypergryph://scan_login?...` 转成二维码图片显示。若 Netlify 函数超时或上游失败，请改用「代码 / 凭证输入」或本地常驻后端扫码。
 - 注意 Netlify 新站点默认 Private（401 Login Redirect），需在 Site configuration → General → Visitor access 改为 Public。
+
+## 导航精简与蓝图关注合并
+
+- 已删除「搜索候选」页面、导航入口、视图与首页快捷卡；`更多 / 建设中` 分组不再存在，主导航为：首页、配队、基建排班（帝江号）、技能 Wiki、基建蓝图库、BOX & 库存。
+- 「蓝图关注」已合并进「基建蓝图库」页面底部（作者关注、候选导入、核对/排除区），不再单独占导航页。
+- 首页「快捷功能」补齐全部模块：配队归档、技能 Wiki、基建蓝图库、基建排班、BOX & 库存、全站搜索。
+- 首页删除「森空岛账号同步」区域；森空岛入口保留在侧边栏底部「账号登录 / 森空岛同步」。
+- 修复蓝图库只显示首屏 6 张、下方空白：滚动浮现观察器在重绘后重新观察未显示卡片。
+
+- 首页六大流派已放入顶部 3D 透视轮播（6 张可点击卡片 + 6 个流派标签），点任意流派/标签直接跳转到对应配队筛选；下方重复的「六大流派」列表已删除。
+
+- 扫码确认链路改为 Netlify Blobs 持久化分步会话（create → check 单次上游 → auth/exchange 3 次 → box/fetch 2 次），不再依赖单个函数实例内存；扫码中途跨实例不丢会话。
+- 首页活动区恢复并升级：多活动倒计时卡片 + 活动流程图（进度条/当前时间线/官方公告链接）；时间按官方公告服务器时间 UTC+8 整理，未公布结束时间显示待公布。

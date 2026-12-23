@@ -627,6 +627,8 @@
     .follow-cover{width:100%;height:150px}
     .follow-actions{flex-direction:row;flex-wrap:wrap}
     .follow-add input{flex:1 1 100%}
+    .ev-flow-inner{min-width:0}
+    .ev-flow-row{grid-template-columns:1fr;gap:2px}
     .ore-toolbar{align-items:stretch}
     .ore-toolbar select,.ore-search{flex:1 1 100%;width:100%;min-width:0}
     .ore-count{margin-left:0}
@@ -692,6 +694,34 @@
   .fx-event-set{font-size:10px;color:var(--dim);margin-top:4px}
   .fx-event-set input,.fx-event-set button{background:#0E1012;border:1px solid var(--line-strong);color:var(--text);font:10px var(--mono);padding:3px 6px;margin-left:4px}
   .fx-event-set button{cursor:pointer}
+  .ev-board-head{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;justify-content:space-between;margin-bottom:8px}
+  .ev-board-title{font:11px var(--mono);letter-spacing:.08em;color:var(--accent)}
+  .ev-board-head a{font:10px var(--mono);color:var(--accent)}
+  .ev-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(215px,1fr));gap:10px}
+  .ev-card{border:1px solid var(--line);background:linear-gradient(135deg,rgba(124,196,255,.06),rgba(224,180,94,.04));padding:10px 12px;min-width:0}
+  .ev-card.is-active{border-color:rgba(124,196,255,.45)}
+  .ev-kicker{font:10px var(--mono);color:var(--accent);display:flex;justify-content:space-between;gap:6px}
+  .ev-kicker em{font-style:normal;color:#8FA0B2}
+  .ev-name{font-size:12px;color:var(--text);margin:4px 0 2px;line-height:1.45}
+  .ev-clock{font:700 15px/1.35 var(--mono);color:var(--text)}
+  .ev-card.is-ended .ev-clock{color:var(--dim)}
+  .ev-range{font:10px var(--mono);color:var(--dim);margin-top:3px}
+  .ev-note{font-size:10px;color:var(--muted);margin-top:2px}
+  .ev-flow{margin-top:12px;border:1px solid var(--line);background:var(--panel);padding:10px 12px;overflow-x:auto}
+  .ev-flow-head{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font:10px var(--mono);color:var(--dim);margin-bottom:8px}
+  .ev-flow-head b{color:var(--accent);font-weight:400}
+  .ev-flow-inner{position:relative;min-width:520px}
+  .ev-flow-row{display:grid;grid-template-columns:172px 1fr;gap:8px;align-items:center;margin:5px 0;font-size:10px}
+  .ev-flow-name{color:#B9C3CE;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ev-track{position:relative;height:16px;background:#0C0E10;border:1px solid var(--line);min-width:0}
+  .ev-bar{position:absolute;top:2px;bottom:2px;border-radius:2px;background:rgba(124,196,255,.35);border:1px solid rgba(124,196,255,.5)}
+  .ev-bar.is-active{background:rgba(224,180,94,.45);border-color:rgba(224,180,94,.75)}
+  .ev-bar.is-upcoming{background:rgba(124,196,255,.22);border-style:dashed}
+  .ev-bar.is-ended{background:rgba(150,160,170,.18);border-color:rgba(150,160,170,.35)}
+  .ev-bar.is-tbd{border-style:dashed;opacity:.8}
+  .ev-now{position:absolute;top:-2px;bottom:-2px;width:1px;background:#E0B45E;pointer-events:none}
+  .ev-now-tag{position:absolute;top:-14px;left:0;transform:translateX(-50%);font:9px var(--mono);color:#E0B45E;white-space:nowrap}
+  .ev-flow-note{font-size:10px;color:var(--dim);margin-top:8px;line-height:1.6}
   /* ---------- 管理员侧边栏 ---------- */
   body{padding-left:210px}
   .admin-sidebar{position:fixed;left:0;top:0;bottom:0;width:210px;z-index:60;background:#0E1012;border-right:1px solid var(--line);display:flex;flex-direction:column;padding:16px 12px;box-sizing:border-box;overflow-y:auto}
@@ -840,6 +870,11 @@
   .fx-carousel-nav{position:absolute;bottom:6px;right:8px;display:flex;gap:6px;z-index:2}
   .fx-carousel-nav button{background:#111418;border:1px solid var(--line-strong);color:var(--text);font-size:11px;padding:2px 8px;cursor:pointer}
   .fx-carousel-bg{position:absolute;inset:0;transition:background .6s ease;background:radial-gradient(ellipse at 30% 20%,rgba(124,196,255,.10),transparent 60%)}
+  button.fx-slide{font-family:inherit;text-align:left;cursor:pointer}
+  .fx-slide span{display:inline-block;margin-top:4px;font:10px var(--mono);color:var(--accent)}
+  .fx-carousel-tabs{position:absolute;left:8px;bottom:6px;z-index:3;display:flex;flex-wrap:wrap;gap:4px;max-width:calc(100% - 86px)}
+  .fx-carousel-tab{background:rgba(17,20,24,.85);border:1px solid var(--line-strong);color:#B9C3CE;font:9px var(--mono);padding:2px 6px;cursor:pointer;border-radius:10px}
+  .fx-carousel-tab:hover,.fx-carousel-tab.is-active{border-color:var(--accent);color:var(--accent)}
   @media (max-width:679px){.fx-carousel{height:140px}.fx-carousel .fx-slide{width:82%;margin-left:-41%}main{padding-bottom:76px}}
   @media (prefers-reduced-motion:reduce){.fx-reveal{opacity:1;transform:none;transition:none}.fx-slide{transition:none}.fx-spot::before{transition:none}}
   /* ---------- reduced motion ---------- */
@@ -7391,19 +7426,8 @@
         '<span>配队流派：<b>' + homeStat(archs.length) + '</b></span>' +
         '<span>已核验蓝图：<b>' + homeStat(bpN) + '</b></span>' +
         '</div>' +
-      '<div class="fx-event-bar"><div class="fx-event-card"><div class="fx-event-kicker">活动倒计时</div><div id="event-countdown" class="fx-event-clock">活动时间待公布</div><div id="event-name" class="fx-event-name"></div><details class="fx-event-set"><summary>设置活动时间</summary><input id="event-end-input" type="datetime-local"><button type="button" data-event-save="1">保存</button></details></div></div>' +
-      '<div id="fx-carousel" class="fx-carousel" aria-label="流派透视轮播"><div class="fx-carousel-bg"></div><div class="fx-carousel-stage"></div><div class="fx-carousel-nav"><button type="button" data-fx-carousel="prev">‹</button><button type="button" data-fx-carousel="next">›</button></div></div>' +
-      '<h2 class="home-sec">六大流派</h2><div class="home-styles" id="home-styles">' + archs.map(function (a) {
-        var core = [];
-        ((a.mainComp && a.mainComp.ops) || []).forEach(function (op) {
-          if (core.length < 3) { var nm = op && (op.ref || op.name); if (nm) core.push(nm); }
-        });
-        var n = (a.subComps || []).length;
-        return '<button class="home-style-card" type="button" data-home-style="' + esc(a.id) + '">' +
-          '<span class="hs-name">' + esc(a.name) + '</span>' +
-          '<span class="hs-core">核心干员：' + esc(core.join(" / ") || "待补") + '</span>' +
-          '<span class="hs-count">主方案 1 · 副方案 ' + n + '</span></button>';
-      }).join("") + '</div>' +
+      '<div class="fx-event-bar" id="event-board"></div>' +
+      '<div id="fx-carousel" class="fx-carousel" aria-label="六大流派透视轮播"><div class="fx-carousel-bg"></div><div class="fx-carousel-stage"></div><div class="fx-carousel-tabs"></div><div class="fx-carousel-nav"><button type="button" data-fx-carousel="prev">‹</button><button type="button" data-fx-carousel="next">›</button></div></div>' +
       '<h2 class="home-sec">快捷功能</h2><div class="home-quick" id="home-quick">' +
         '<button class="home-quick-card" type="button" data-home-go="comps"><b>配队归档</b><span>共 ' + esc(String(archs.length + subsN)) + ' 套方案</span></button>' +
         '<button class="home-quick-card" type="button" data-home-go="wiki"><b>技能 Wiki</b><span>35 名干员帝江号技能</span></button>' +
@@ -9079,11 +9103,6 @@
     if (t.closest("[data-char-tag-clear]")) { charTags = []; applyCharFilter(); return; }
     var gsItem = t.closest("[data-gs-type]");
     if (gsItem) { runGlobalSearchAction(gsItem.getAttribute("data-gs-type"), gsItem.getAttribute("data-gs-id"), gsItem.getAttribute("data-gs-label")); return; }
-    if (t.closest("[data-event-save]")) {
-      var ei = document.getElementById("event-end-input");
-      if (ei && ei.value) { var dt = new Date(ei.value); if (isFinite(dt.getTime())) { try { localStorage.setItem("ef_event_end_at", dt.toISOString()); } catch (e) {} } }
-      renderEventCountdown(); return;
-    }
     if (t.closest("#nav-toggle")) {
       var sb = document.getElementById("admin-sidebar"), ov = document.getElementById("nav-overlay");
       var open = sb && sb.classList.toggle("is-open");
@@ -9775,32 +9794,96 @@
   }
   /* ---------- 全站搜索 + 活动倒计时 ---------- */
   var eventCountdownTimer = null;
-  function eventEndAt() {
-    var fromData = state.data && state.data.activityCountdown && state.data.activityCountdown.endAt;
-    if (fromData) { var t0 = new Date(fromData).getTime(); if (isFinite(t0)) return t0; }
-    try { var raw = localStorage.getItem("ef_event_end_at"); if (raw) { var t = new Date(raw).getTime(); if (isFinite(t)) return t; } } catch (e) {}
-    return 0;
+  // 活动数据：按官方公告/服务器时间 UTC+8 整理；未公布结束时间以 null 表示，以游戏内为准。
+  var ENDFIELD_EVENTS = [
+    { id: "v17", name: "1.7 版本「穿越甚大蘑境与你相逢」", type: "版本", start: "2026-11-25T12:00:00+08:00", end: null, note: "版本主活动期，结束时间以官方公告为准" },
+    { id: "kay", name: "锻砧、行囊与蜜糖 · 小刻寻访", type: "寻访", start: "2026-11-25T12:00:00+08:00", end: "2026-12-23T11:59:00+08:00" },
+    { id: "gelpeta", name: "致每一个飘游之愿 #1 · 洁尔佩塔重构", type: "寻访", start: "2026-11-25T12:00:00+08:00", end: "2026-12-16T11:59:00+08:00" },
+    { id: "luoxi", name: "绯红瑰宝 #1 · 洛茜重构", type: "寻访", start: "2026-12-16T12:00:00+08:00", end: "2027-01-06T11:59:00+08:00" },
+    { id: "array", name: "阵列建设：旧伤弥合", type: "建设活动", start: "2026-11-25T12:00:00+08:00", end: "2027-01-07T23:59:00+08:00", note: "按公告日期" },
+    { id: "sort", name: "分拣吧！管理员", type: "趣味活动", start: "2026-12-23T12:00:00+08:00", end: "2027-01-07T23:59:00+08:00", note: "按公告日期" },
+    { id: "monument", name: "影拓丰碑 · 暴君武装", type: "挑战活动", start: "2026-12-02T12:00:00+08:00", end: "2026-12-23T04:00:00+08:00" },
+    { id: "season", name: "战争回响 · 游离 / 警觉", type: "赛季", start: "2026-12-16T12:00:00+08:00", end: "2027-01-07T23:59:00+08:00", note: "赛季周期 12/16、12/23、12/30" },
+    { id: "space", name: "密境行者特别篇 · 菌类往事", type: "挑战活动", start: "2026-12-27T12:00:00+08:00", end: null, note: "空间组 12/27 12:00 更新，结束时间待公布" }
+  ];
+  function evTs(v) { var t = v ? new Date(v).getTime() : 0; return isFinite(t) ? t : 0; }
+  function evRange(ev) {
+    var a = ev.start ? ev.start.slice(5, 16).replace("T", " ") : "待公布";
+    var b = ev.end ? ev.end.slice(5, 16).replace("T", " ") : "结束待公布";
+    return a + " → " + b + "（UTC+8）";
   }
-  function eventName() {
-    var n = state.data && state.data.activityCountdown && state.data.activityCountdown.name;
-    return n || "当前活动";
+  function evState(ev, now) {
+    var s0 = evTs(ev.start), e0 = evTs(ev.end);
+    if (e0 && now >= e0) return "ended";
+    if (s0 && now < s0) return "upcoming";
+    return "active";
+  }
+  function evClockText(ev, now) {
+    var s0 = evTs(ev.start), e0 = evTs(ev.end);
+    if (e0 && now >= e0) return "已结束";
+    if (s0 && now < s0) return "距开始：" + formatEventCountdown(s0 - now);
+    if (!e0) return "进行中 · 结束时间待公布";
+    return formatEventCountdown(e0 - now);
   }
   function formatEventCountdown(ms) {
     if (ms <= 0) return "活动已结束";
     var sec = Math.floor(ms / 1000), d = Math.floor(sec / 86400), h = Math.floor((sec % 86400) / 3600), m = Math.floor((sec % 3600) / 60), s2 = sec % 60;
-    return "距活动结束：" + d + " 天 " + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s2).padStart(2, "0");
+    return "距结束：" + d + " 天 " + String(h).padStart(2, "0") + ":" + String(m).padStart(2, "0") + ":" + String(s2).padStart(2, "0");
+  }
+  function renderEventBoard() {
+    var board = document.getElementById("event-board");
+    if (!board) return;
+    var now = Date.now();
+    var cards = ENDFIELD_EVENTS.map(function (ev) {
+      var st = evState(ev, now);
+      return '<div class="ev-card is-' + st + '" data-ev-card="' + ev.id + '">' +
+        '<div class="ev-kicker"><span>' + esc(ev.type) + '</span><em>' + (st === "active" ? "进行中" : st === "upcoming" ? "即将开始" : "已结束") + '</em></div>' +
+        '<div class="ev-name">' + esc(ev.name) + '</div>' +
+        '<div class="ev-clock" data-ev-clock="' + ev.id + '">' + esc(evClockText(ev, now)) + '</div>' +
+        '<div class="ev-range">' + esc(evRange(ev)) + '</div>' +
+        (ev.note ? '<div class="ev-note">' + esc(ev.note) + '</div>' : '') + '</div>';
+    }).join("");
+    var winA = evTs("2026-11-25T00:00:00+08:00"), winB = evTs("2027-01-08T00:00:00+08:00"), span = winB - winA;
+    var rows = ENDFIELD_EVENTS.map(function (ev) {
+      var s0 = evTs(ev.start), e0 = evTs(ev.end) || evTs("2027-01-07T23:59:00+08:00");
+      var left = Math.max(0, Math.min(100, (s0 - winA) / span * 100));
+      var right = Math.max(0, Math.min(100, (e0 - winA) / span * 100));
+      var width = Math.max(1, right - left);
+      var st = evState(ev, now);
+      if (!ev.end) st = "tbd";
+      return '<div class="ev-flow-row"><div class="ev-flow-name" title="' + esc(ev.name) + '">' + esc(ev.name) + '</div>' +
+        '<div class="ev-track"><div class="ev-bar is-' + st + (ev.end ? "" : " is-tbd") + '" style="left:' + left.toFixed(2) + '%;width:' + width.toFixed(2) + '%" title="' + esc(ev.name + " · " + evRange(ev)) + '"></div>' +
+        '<div class="ev-now" style="left:' + Math.max(0, Math.min(100, (now - winA) / span * 100)).toFixed(2) + '%"></div></div></div>';
+    }).join("");
+    board.innerHTML = '<div class="ev-board-head"><span class="ev-board-title">活动倒计时 · 流程图</span>' +
+      '<a href="https://endfield.hypergryph.com/news" target="_blank" rel="noopener">官方公告 ↗</a></div>' +
+      '<div class="ev-cards">' + cards + '</div>' +
+      '<div class="ev-flow"><div class="ev-flow-head"><b>活动流程图</b><span>2026-11-25 → 2027-01-07 · 服务器时间 UTC+8</span></div>' +
+      '<div class="ev-flow-inner">' + rows + '</div>' +
+      '<div class="ev-flow-note">时间按官方公告/服务器时间（UTC+8）整理；未公布结束时间显示「待公布」，部分活动结束日按公告日期标注，具体以游戏内为准。</div></div>';
   }
   function renderEventCountdown() {
-    var clock = document.getElementById("event-countdown"); if (!clock) return;
-    var nameEl = document.getElementById("event-name"); if (nameEl) nameEl.textContent = eventEndAt() ? "活动：" + eventName() : "活动结束时间待官方公布，可在下方设置本机提醒时间";
-    var t = eventEndAt();
-    clock.textContent = t ? formatEventCountdown(t - Date.now()) : "活动时间待公布";
-    var inp = document.getElementById("event-end-input");
-    if (inp && t && !inp.value) { try { var d = new Date(t); inp.value = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16); } catch (e) {} }
+    var board = document.getElementById("event-board");
+    if (!board) return;
+    if (!board.querySelector(".ev-card")) { renderEventBoard(); return; }
+    var now = Date.now();
+    ENDFIELD_EVENTS.forEach(function (ev) {
+      var el = board.querySelector('[data-ev-clock="' + ev.id + '"]');
+      if (el) el.textContent = evClockText(ev, now);
+      var card = board.querySelector('[data-ev-card="' + ev.id + '"]');
+      if (card) {
+        var st = evState(ev, now);
+        card.classList.toggle("is-active", st === "active");
+        card.classList.toggle("is-upcoming", st === "upcoming");
+        card.classList.toggle("is-ended", st === "ended");
+        var em = card.querySelector(".ev-kicker em");
+        if (em) em.textContent = st === "active" ? "进行中" : st === "upcoming" ? "即将开始" : "已结束";
+      }
+    });
   }
   function startEventCountdown() {
     if (eventCountdownTimer) clearInterval(eventCountdownTimer);
-    renderEventCountdown();
+    renderEventBoard();
     eventCountdownTimer = setInterval(renderEventCountdown, 1000);
   }
   function globalSearchIndex() {
@@ -9860,19 +9943,25 @@
       else el.classList.add("is-hidden");
     });
     var bg = root.querySelector(".fx-carousel-bg");
-    if (bg) bg.style.background = "radial-gradient(ellipse at " + (25 + fxCarouselIndex * 18) + "% 20%,rgba(" + [124, 224, 180, 196][fxCarouselIndex % 4] + "," + [196, 180, 124, 140][fxCarouselIndex % 4] + ",255,.12),transparent 62%)";
+    if (bg) bg.style.background = "radial-gradient(ellipse at " + (25 + fxCarouselIndex * 14) + "% 20%,rgba(" + [124, 224, 180, 196][fxCarouselIndex % 4] + "," + [196, 180, 124, 140][fxCarouselIndex % 4] + ",255,.12),transparent 62%)";
+    root.querySelectorAll(".fx-carousel-tab").forEach(function (tb, i) { tb.classList.toggle("is-active", i === fxCarouselIndex); });
   }
   function fxInitCarousel() {
     var root = document.getElementById("fx-carousel"); if (!root) return;
     var stage = root.querySelector(".fx-carousel-stage"); if (!stage) return;
     if (!stage.querySelector(".fx-slide")) {
       var arch = (state.data && state.data.archetypes) || [];
-      var slides = arch.slice(0, 4);
+      var slides = arch.slice(0, 6);
       if (!slides.length) { root.style.display = "none"; return; }
       root.style.display = "";
       stage.innerHTML = slides.map(function (a, i) {
-        return '<div class="fx-slide" data-fx-slide="' + i + '"><h4>' + esc(a.name || ("流派 " + (i + 1))) + '</h4><p>' + esc((a.tagline || "").slice(0, 90) || "六大流派之一") + '</p></div>';
+        var core = [];
+        ((a.mainComp && a.mainComp.ops) || []).forEach(function (op) { if (core.length < 3) { var nm = op && (op.ref || op.name); if (nm) core.push(nm); } });
+        var n = (a.subComps || []).length;
+        return '<button type="button" class="fx-slide" data-fx-slide="' + i + '" data-home-style="' + esc(a.id) + '"><h4>' + esc(a.name || ("流派 " + (i + 1))) + '</h4><p>核心干员：' + esc(core.join(" / ") || "待补") + '</p><span>主方案 1 · 副方案 ' + n + ' · 点击查看该队</span></button>';
       }).join("");
+      var tabs = root.querySelector(".fx-carousel-tabs");
+      if (tabs) tabs.innerHTML = slides.map(function (a, i) { return '<button type="button" class="fx-carousel-tab" data-fx-tab="' + i + '" data-home-style="' + esc(a.id) + '">' + esc(a.name || ("流派 " + (i + 1))) + '</button>'; }).join("");
     }
     if (fxCarouselTimer) clearInterval(fxCarouselTimer);
     fxUpdateCarousel();

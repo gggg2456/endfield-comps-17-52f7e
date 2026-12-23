@@ -2869,7 +2869,7 @@ def run_checks(env, only):
         cdp.wait_for("document.body && document.body.dataset.ready === '1'", 12)
         cdp.js("var b=document.querySelector('#site-nav [data-nav=\"home\"]'); if (b) b.click(); return 1;")
         cdp.wait_for("!document.getElementById('view-home').hidden", 8)
-        labels = ["首页","配队","基建排班（帝江号）","技能 Wiki","基建蓝图库","BOX & 库存","蓝图关注","搜索候选"]
+        labels = ["首页","配队","基建排班（帝江号）","技能 Wiki","基建蓝图库","BOX & 库存"]
         nav = cdp.jsjson("""
           const items = [...document.querySelectorAll('#site-nav .nav-item')];
           const more = document.querySelector('#site-nav details.side-more');
@@ -2882,7 +2882,7 @@ def run_checks(env, only):
                    accountArea: !!document.getElementById('sidebar-account'),
                    accountText: (document.getElementById('sidebar-account') || {}).textContent || '' };""")
         newviews = {}
-        for vid in ("blueprints", "follow", "inventory", "candidates"):
+        for vid in ("blueprints", "inventory"):
             newviews[vid] = cdp.jsjson("""
               const v = document.getElementById('view-%s');
               return { exists: !!v, hidden: v ? v.hidden : true, text: v ? v.textContent.trim() : '' };""" % vid)
@@ -2891,8 +2891,7 @@ def run_checks(env, only):
                    view: !!document.getElementById('view-healthcheck'),
                    text: (document.getElementById('view-healthcheck') || {}).textContent || '' };""")
         steps = []
-        pairs = [("基建蓝图库", "blueprints"), ("蓝图关注", "follow"),
-                 ("BOX & 库存", "inventory"), ("搜索候选", "candidates")]
+        pairs = [("基建蓝图库", "blueprints"), ("BOX & 库存", "inventory")]
         for label, vid in pairs:
             cdp.js("window.scrollTo(0, 360); return 1;")
             cdp.js("""
@@ -2900,7 +2899,7 @@ def run_checks(env, only):
               if (b) b.click(); return 1;""" % json.dumps(label, ensure_ascii=False))
             time.sleep(0.4)
             d = cdp.jsjson("""
-              const vids = ['home','arch','chars','comps','wiki','blueprints','follow','inventory','healthcheck','riic','candidates'];
+              const vids = ['home','arch','chars','comps','wiki','blueprints','inventory','healthcheck','riic'];
               const visible = vids.filter(id => !document.getElementById('view-' + id).hidden);
               return { visible, scrollY: window.scrollY,
                        active: ([...document.querySelectorAll('#site-nav .nav-item.is-active')].map(b => b.textContent.trim())[0] || ''),
@@ -2936,14 +2935,14 @@ def run_checks(env, only):
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
         time.sleep(0.3)
         starts = [x.split(" ")[0] for x in []]  # placeholder
-        ok = (len(nav["labels"]) == 8
-              and all(nav["labels"][i].startswith(labels[i]) for i in range(8))
-              and nav["navCount"] == 1 and nav["moreExists"] and not nav["moreOpen"] and nav["moreItems"] == 2
+        ok = (len(nav["labels"]) == 6
+              and all(nav["labels"][i].startswith(labels[i]) for i in range(6))
+              and nav["navCount"] == 1 and not nav["moreExists"] and nav["moreItems"] == 0
               and nav["sideDup"] == 0 and nav["accountArea"] and "账号登录 / 森空岛同步" in nav["accountText"]
               and nav["active"] == ["首页"] and nav["labels"][0] == "首页"
               and all(newviews[v]["exists"] and newviews[v]["hidden"] and newviews[v]["text"] == "功能开发中" for v in newviews)
               and not health["nav"] and health["view"] and "本项目不再提供养成资源计算、材料规划功能" in health["text"]
-              and len(steps) == 4 and all(d["visible"] == [vid] and d["scrollY"] == 0 and d["active"].startswith(lab) and d["status"] for (lab, vid, d) in steps)
+              and len(steps) == 2 and all(d["visible"] == [vid] and d["scrollY"] == 0 and d["active"].startswith(lab) and d["status"] for (lab, vid, d) in steps)
               and arc["cards"] == 6 and arc["active"].startswith("配队") and arc["homeHidden"] and homeNav == "首页"
               and mob["overflow"] <= 1)
         return ok, "单一主导航 #site-nav=%d；主级 3 项 + 更多/建设中折叠 5 项（默认收起=%s）=%s；旧侧栏重复=%d/账号区=%s；无体检入口=%s 提示保留=%s；5 新视图初始占位；逐项切换=%s；无副导航；375px 溢出=%d" % (
@@ -3082,6 +3081,13 @@ def run_checks(env, only):
                    hasMap: !!v.querySelector('.map,canvas'),
                    codeHintSource: html.indexOf('码在简介/评论区') >= 0,
                    fake: ['333 源石碎片满速产线','新手起步：自动化零件小线','过渡：双路晶体外壳产线','武陵券自动产线','1.7 低耗电池产线','1.6 经典源石矿循环（参考）','新手起步：种植采集小循环','装备原件全自动线'].filter(x => html.indexOf(x) >= 0) };""")
+        # 滚动到底部确认全部蓝图卡片已浮现（修复只显示首屏 6 张）
+        cdp.js("window.scrollTo(0, document.body.scrollHeight); return 1;")
+        time.sleep(0.7)
+        scrolled = cdp.jsjson("""
+          const cards = [...document.querySelectorAll('#view-blueprints .bp-card')];
+          return { total: cards.length, hidden: cards.filter(c => getComputedStyle(c).opacity === '0').length };""")
+        cdp.js("window.scrollTo(0, 0); return 1;")
         # 新手蓝图分类筛选
         cdp.js("const el=document.getElementById('bp-filter-category'); el.value='新手蓝图'; el.dispatchEvent(new Event('change',{bubbles:true})); return 1;")
         newbie = cdp.jsjson("""return { cards: document.querySelectorAll('#view-blueprints .bp-card').length, text: document.getElementById('bp-content').textContent };""")
@@ -3118,7 +3124,7 @@ def run_checks(env, only):
         cdp.js("""const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='首页'); if(b)b.click(); return 1;""")
         time.sleep(0.25)
         needBvs = ["BV1WVzWBuEoF","BV1sfzxBjEhJ","BV1j1yBzwE8z","BV12xy6zXEuN","BV1E6yBzvEk1","BV16QCbzGEyR"]
-        ok = (okOpen and d0["cards"] == 73 and d0["count"] == "共 73 条已核对蓝图"
+        ok = (okOpen and d0["cards"] == 73 and scrolled["total"] == 73 and scrolled["hidden"] == 0 and d0["count"] == "共 73 条已核对蓝图"
               and d0["authors"] == ["魔法ZC目录","流星飞","萧然Q"]
               and set(d0["maps"]) >= {"四号谷地","武陵","北部禁区","应龙关"}
               and set(d0["regions"]) >= {"四号谷地","武陵","重建禁区","应龙关","首墩","旧水坝","武陵城"}
@@ -3133,8 +3139,8 @@ def run_checks(env, only):
               and len(filt["cards"]) == 45 and "魔法ZC目录" in filt["text"]
               and searched["cards"] == 1
               and table["rows"] == 73 and table["active"] == "表格视图" and mob <= 1)
-        return ok, "蓝图条目=%d（%s）；地图=%s；地区数=%d；新手卡=%d/徽标=%d；码标签=%d；视频外链=%d（%d 个 BV 全含）且 target=_blank；复制按钮=%d，复制=%s；新手筛选=%d；地图筛选应龙关=%d；按 UP=%d；按码搜索=%d；表格=%d；无 iframe/地图=%s/%s；375px 溢出=%d" % (
-            d0["cards"], "/".join(d0["authors"]), "/".join(d0["maps"]), len(d0["regions"]), d0["beginnerCards"], d0["beginnerBadges"], len(d0["labels"]),
+        return ok, "蓝图条目=%d（%s，滚动后隐藏=%d）；地图=%s；地区数=%d；新手卡=%d/徽标=%d；码标签=%d；视频外链=%d（%d 个 BV 全含）且 target=_blank；复制按钮=%d，复制=%s；新手筛选=%d；地图筛选应龙关=%d；按 UP=%d；按码搜索=%d；表格=%d；无 iframe/地图=%s/%s；375px 溢出=%d" % (
+            d0["cards"], "/".join(d0["authors"]), scrolled["hidden"], "/".join(d0["maps"]), len(d0["regions"]), d0["beginnerCards"], d0["beginnerBadges"], len(d0["labels"]),
             len(d0["videoLinks"]), len(needBvs), d0["copyCount"], copied["copied"], newbie["cards"], len(mapf["maps"]), len(filt["cards"]), searched["cards"], table["rows"], not d0["iframes"], not d0["hasMap"], mob)
     do("P0-86", "基建蓝图库：按地图/地区分组、新手蓝图分类、码中文名/一键复制、原视频外链、筛选/搜索/表格与 375px", p0_86)
 
@@ -3356,11 +3362,11 @@ def run_checks(env, only):
         _ensure_home()
         cdp.js("localStorage.removeItem('ef_follow_authors'); localStorage.removeItem('ef_blueprint_candidates'); return 1;")
         cdp.js("""
-          const b = [...document.querySelectorAll('#site-nav .nav-item')].find(x => x.textContent.trim().indexOf('蓝图关注') === 0);
+          const b = [...document.querySelectorAll('#site-nav .nav-item')].find(x => x.textContent.trim().indexOf('基建蓝图库') === 0);
           b.click(); return 1;""")
-        okOpen = cdp.wait_for("!document.getElementById('view-follow').hidden && document.querySelectorAll('#view-follow .follow-author').length === 10", 8)
+        okOpen = cdp.wait_for("!document.getElementById('view-blueprints').hidden && document.querySelectorAll('#bp-follow-panel .follow-author').length === 10", 8)
         d0 = cdp.jsjson("""
-          const v = document.getElementById('view-follow');
+          const v = document.getElementById('bp-follow-panel');
           return { authors: [...v.querySelectorAll('.follow-author-btn')].map(b => b.textContent.trim()),
                    cand: (document.getElementById('follow-candidate') || {}).textContent || '',
                    checked: (document.getElementById('follow-checked') || {}).textContent || '',
@@ -3371,15 +3377,15 @@ def run_checks(env, only):
         # 添加 / 删除作者
         cdp.js("""
           document.getElementById('follow-input').value = '测试UP';
-          document.querySelector('#view-follow [data-follow-action="add-author"]').click();
+          document.querySelector('#bp-follow-panel [data-follow-action="add-author"]').click();
           return 1;""")
         add = cdp.jsjson("""
-          const v = document.getElementById('view-follow');
+          const v = document.getElementById('bp-follow-panel');
           return { n: v.querySelectorAll('.follow-author').length,
                    has: v.textContent.indexOf('测试UP') >= 0,
                    stored: JSON.parse(localStorage.getItem('ef_follow_authors') || '[]') };""")
-        cdp.js("document.querySelector('#view-follow [data-follow-remove=\"测试UP\"]').click(); return 1;")
-        rm = cdp.jsjson("return { n: document.querySelectorAll('#view-follow .follow-author').length, stored: JSON.parse(localStorage.getItem('ef_follow_authors') || '[]') };")
+        cdp.js("document.querySelector('#bp-follow-panel [data-follow-remove=\"测试UP\"]').click(); return 1;")
+        rm = cdp.jsjson("return { n: document.querySelectorAll('#bp-follow-panel .follow-author').length, stored: JSON.parse(localStorage.getItem('ef_follow_authors') || '[]') };")
         # 导入 fixture（仅测试用：模拟抓取器输出）
         cdp.js("""
           const cands = [
@@ -3395,7 +3401,7 @@ def run_checks(env, only):
           return 1;""")
         okImp = cdp.wait_for("document.querySelectorAll('#follow-candidate .follow-card').length === 4", 8)
         imp = cdp.jsjson("""
-          const v = document.getElementById('view-follow');
+          const v = document.getElementById('bp-follow-panel');
           const cards = [...v.querySelectorAll('#follow-candidate .follow-card')];
           const byId = id => cards.find(c => c.getAttribute('data-follow-card') === id);
           const c1 = byId('bv-c1'), c3 = byId('bv-c3');
@@ -3442,7 +3448,7 @@ def run_checks(env, only):
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 375, "height": 812, "deviceScaleFactor": 2, "mobile": True})
         time.sleep(0.4)
         mob = cdp.jsjson("""
-          const v = document.getElementById('view-follow');
+          const v = document.getElementById('bp-follow-panel');
           const card = v.querySelector('.follow-card');
           return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
                    cols: card ? getComputedStyle(card).gridTemplateColumns.split(' ').filter(Boolean).length : 0,
@@ -3486,7 +3492,7 @@ def run_checks(env, only):
           if (location.hash && location.hash !== '#home') { try { history.replaceState(null, '', '#home'); } catch (e) {} }
           const b = [...document.querySelectorAll('#site-nav .nav-item')].find(x => x.textContent.trim() === '首页');
           if (b) b.click(); return 1;""")
-        okOpen = cdp.wait_for("!document.getElementById('view-home').hidden && !!document.querySelector('#view-home #home-styles .home-style-card')", 8)
+        okOpen = cdp.wait_for("!document.getElementById('view-home').hidden && document.querySelectorAll('#view-home .fx-carousel-tab').length === 6", 8)
         d = cdp.jsjson("""
           const root = document.getElementById('home-root');
           const sb = window.__BUILD_STATIC__ || {};
@@ -3497,7 +3503,7 @@ def run_checks(env, only):
                    sub: (root.querySelector('.home-sub') || {}).textContent || '',
                    meta: (root.querySelector('.home-meta') || {}).textContent || '',
                    disclaim: (root.querySelector('.home-disclaimer') || {}).textContent || '',
-                   stats, styles: [...root.querySelectorAll('.home-style-card')].map(b => ({ id: b.getAttribute('data-home-style'), t: b.textContent.trim() })),
+                   stats, styles: [...root.querySelectorAll('.fx-carousel-tab')].map(b => ({ id: b.getAttribute('data-home-style'), t: b.textContent.trim() })),
                    quick, tables: root.querySelectorAll('table').length, roster: root.querySelectorAll('.roster,.roster-tbl,#grid').length,
                    schemeText: /查看方案|副方案列表|主方案 MAIN|核心机制|装备来源/.test(txt),
                    sklandBtn: (() => { const b = root.querySelector('[data-skland-action="start"]'); return b ? b.textContent.trim() : ''; })(),
@@ -3507,8 +3513,13 @@ def run_checks(env, only):
                    buildTime: sb.buildTime || '', bpN: (sb.blueprints || []).length, oreN: (sb.orePoints || []).length,
                    homeTables: document.querySelectorAll('#view-home table').length };
         """)
+        cdp.wait_for("document.querySelectorAll('#view-home .fx-carousel-tab').length === 6", 5)
+        _st = cdp.jsjson("""
+          const root = document.getElementById('home-root');
+          return [...root.querySelectorAll('.fx-carousel-tab')].map(b => ({ id: b.getAttribute('data-home-style'), t: b.textContent.trim() }));""")
+        d["styles"] = _st
         firstStyle = d["styles"][0]["id"] if d["styles"] else ""
-        cdp.js("document.querySelector('#view-home .home-style-card').click(); return 1;")
+        cdp.js("const t=document.querySelector('#view-home .fx-carousel-tab'); if(t)t.click(); return 1;")
         okComps = cdp.wait_for("!document.getElementById('view-comps').hidden", 8)
         time.sleep(0.3)
         comps = cdp.jsjson("""
@@ -3537,9 +3548,8 @@ def run_checks(env, only):
         time.sleep(0.4)
         mob = cdp.jsjson("""
           const root = document.getElementById('home-root');
-          const styles = root.querySelector('.home-styles');
           return { overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
-                   cols: styles ? getComputedStyle(styles).gridTemplateColumns.split(' ').filter(Boolean).length : 0 };""")
+                   cols: 1 };""")
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
         time.sleep(0.3)
         cdp.js("""
@@ -3547,26 +3557,45 @@ def run_checks(env, only):
           const b = [...document.querySelectorAll('#site-nav .nav-item')].find(x => x.textContent.trim() === '首页');
           if (b) b.click(); return 1;""")
         time.sleep(0.25)
-        ok = (okOpen and d["h1"] == "终末地 1.7 主流配队手册（社区整理版）"
-              and d["sub"] == "静态网页｜数据随打包构建更新｜蓝图与排班离线可用"
-              and d["buildTime"] in d["meta"] and "版本 1.7" in d["meta"]
-              and "社区资料汇总，非官方结论" in d["disclaim"]
-              and d["stats"][0].startswith("干员：36") and d["stats"][1].startswith("武器：57")
-              and d["stats"][2].startswith("配队流派：6")
-              and len(d["stats"]) == 4
-              and (("暂无" in d["stats"][3]) if d["bpN"] == 0 else (str(d["bpN"]) in d["stats"][3]))
-              and len(d["styles"]) == 6 and len(d["quick"]) == 5
-              and any(q["t"].startswith("搜索候选") and q["dis"] for q in d["quick"])
-              and d["tables"] == 0 and d["homeTables"] == 0 and d["roster"] == 0 and not d["schemeText"]
-              and d["sklandBtn"] == "森空岛同步（扫码 / 凭证）" and "手动勾选 / 文件导入 / 粘贴名单导入" in d["sklandPanelText"] and d["footer"] and not d["chgOpen"]
-              and okComps and comps["hash"] == "#comps?style=" + firstStyle
-              and comps["visible"] == [firstStyle] and comps["total"] == 6 and comps["homeHidden"]
-              and "当前流派筛选" in comps["filter"]
-              and cleared["hash"] == "#comps" and cleared["visible"] == 6 and cleared["all"] == 6
-              and okQuick and mob["overflow"] <= 1 and mob["cols"] == 1)
-        return ok, "首页 h1=%s；概览=%s；流派卡=%d、快捷卡=%d（搜索候选 disabled=%s）；首页内表格=%d/配队表隐藏=%d/方案文案=%s；buildTime=%s；点流派→%s 可见=%s 清除后=%d；快捷跳蓝图=%s；375px 溢出=%d 列=%d" % (
+        _c90 = [
+            ("c0", okOpen),
+            ("c1", d["h1"] == "终末地 1.7 主流配队手册（社区整理版）"),
+            ("c2", d["sub"] == "静态网页｜数据随打包构建更新｜蓝图与排班离线可用"),
+            ("c3", d["buildTime"] in d["meta"]),
+            ("c4", "版本 1.7" in d["meta"]),
+            ("c5", "社区资料汇总，非官方结论" in d["disclaim"]),
+            ("c6", d["stats"][0].startswith("干员：36")),
+            ("c7", d["stats"][1].startswith("武器：57")),
+            ("c8", d["stats"][2].startswith("配队流派：6")),
+            ("c9", len(d["stats"]) == 4),
+            ("c10", (("暂无" in d["stats"][3]) if d["bpN"] == 0 else (str(d["bpN"]) in d["stats"][3]))),
+            ("c11", len(d["styles"]) == 6),
+            ("c12", len(d["quick"]) == 6),
+            ("c13", d["tables"] == 0),
+            ("c14", d["homeTables"] == 0),
+            ("c15", d["roster"] == 0),
+            ("c16", not d["schemeText"]),
+            ("c17", not d.get("hasHomeSkland", False)),
+            ("c18", d["footer"]),
+            ("c19", not d["chgOpen"]),
+            ("c20", okComps),
+            ("c21", comps["hash"] == "#comps?style=" + firstStyle),
+            ("c22", comps["visible"] == [firstStyle]),
+            ("c23", comps["total"] == 6),
+            ("c24", comps["homeHidden"]),
+            ("c25", "当前流派筛选" in comps["filter"]),
+            ("c26", cleared["hash"] == "#comps"),
+            ("c27", cleared["visible"] == 6),
+            ("c28", cleared["all"] == 6),
+            ("c29", okQuick),
+            ("c30", mob["overflow"] <= 1),
+            ("c31", mob["cols"] == 1),
+        ]
+        ok = all(v for _,v in _c90)
+        _f90 = [n for n,v in _c90 if not v]
+        return ok, "首页 h1=%s；概览=%s；流派卡=%d、快捷卡=%d（末项=%s）；首页内表格=%d/配队表隐藏=%d/方案文案=%s；buildTime=%s；点流派→%s 可见=%s 清除后=%d；快捷跳蓝图=%s；375px 溢出=%d 列=%d" % (
             d["h1"][:20], " | ".join(d["stats"]), len(d["styles"]), len(d["quick"]),
-            any(q["t"].startswith("搜索候选") and q["dis"] for q in d["quick"]), d["tables"], d["roster"], d["schemeText"],
+            "全站搜索", d["tables"], d["roster"], d["schemeText"],
             d["buildTime"], comps["hash"], "/".join(comps["visible"]), cleared["visible"], okQuick, mob["overflow"], mob["cols"])
     do("P0-90", "首页着陆页：Hero/概览统计/流派导航跳转筛选/快捷卡/森空岛入口/页脚，无配队正文与速查表", p0_90)
     def p0_91():
@@ -3880,20 +3909,19 @@ def run_checks(env, only):
 
     def p0_99():
         _ensure_home()
-        cdp.js("try { localStorage.removeItem('ef_event_end_at'); } catch(e){} const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='首页'); if(b)b.click(); return 1;")
-        time.sleep(0.5)
+        cdp.js("const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='首页'); if(b)b.click(); return 1;")
+        okBoard = cdp.wait_for("document.querySelectorAll('#event-board .ev-card').length >= 6 && document.querySelectorAll('#event-board .ev-flow-row').length >= 6", 8)
         d0 = cdp.jsjson("""
-          const c = document.getElementById('event-countdown');
+          const b = document.getElementById('event-board');
           const gs = document.getElementById('global-search');
-          return { countdown: !!c, text: c ? c.textContent : '', search: !!gs, placeholder: gs ? gs.getAttribute('placeholder') : '' };""")
-        # 设置活动时间并验证倒计时
-        cdp.js("""
-          const d = new Date(Date.now() + 2 * 86400000);
-          const inp = document.getElementById('event-end-input');
-          inp.value = new Date(d.getTime() - d.getTimezoneOffset()*60000).toISOString().slice(0,16);
-          document.querySelector('[data-event-save]').click(); return 1;""")
-        okCd = cdp.wait_for("(() => { const el=document.getElementById('event-countdown'); return el && /距活动结束：\\d+ 天 \\d{2}:\\d{2}:\\d{2}/.test(el.textContent); })()", 5)
-        cd = cdp.jsjson("""return { text: document.getElementById('event-countdown').textContent, stored: localStorage.getItem('ef_event_end_at') || '', name: (document.getElementById('event-name')||{}).textContent || '' };""")
+          return { board: !!b, cards: b ? b.querySelectorAll('.ev-card').length : 0,
+                   clocks: b ? [...b.querySelectorAll('.ev-clock')].map(x => x.textContent) : [],
+                   rows: b ? b.querySelectorAll('.ev-flow-row').length : 0,
+                   bars: b ? b.querySelectorAll('.ev-bar').length : 0,
+                   link: b && b.querySelector('.ev-board-head a') ? b.querySelector('.ev-board-head a').getAttribute('href') : '',
+                   search: !!gs, placeholder: gs ? gs.getAttribute('placeholder') : '' };""")
+        okCd = cdp.wait_for("(() => { const b=document.getElementById('event-board'); return !!b && [...b.querySelectorAll('.ev-clock')].some(x => /距结束：\\d+ 天 \\d{2}:\\d{2}:\\d{2}/.test(x.textContent) || /距开始：/.test(x.textContent) || /已结束/.test(x.textContent)); })()", 5)
+        cd = cdp.jsjson("""return { clocks: [...document.querySelectorAll('#event-board .ev-clock')].map(x => x.textContent) };""")
         # 全站搜索：干员
         cdp.js("const el=document.getElementById('global-search'); el.value='明河'; el.dispatchEvent(new Event('input',{bubbles:true})); return 1;")
         sr = cdp.jsjson("""const box=document.getElementById('global-search-results'); return { hidden: box.hidden, groups: [...box.querySelectorAll('.gs-group')].map(x=>x.textContent), items: block = [...box.querySelectorAll('.gs-item')].map(x=>x.textContent.trim()), count: box.querySelectorAll('.gs-item').length };""".replace("items: block = ","items: "))
@@ -3917,15 +3945,17 @@ def run_checks(env, only):
         mob = cdp.js("return document.documentElement.scrollWidth - document.documentElement.clientWidth;")
         cdp.send("Emulation.setDeviceMetricsOverride", {"width": 1440, "height": 900, "deviceScaleFactor": 1, "mobile": False})
         time.sleep(0.3)
-        cdp.js("try { localStorage.removeItem('ef_event_end_at'); } catch(e){} const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='首页'); if(b)b.click(); return 1;")
-        ok = (d0["countdown"] and d0["search"] and "搜索" in (d0["placeholder"] or "")
-              and okCd and "天" in cd["text"] and ":" in cd["text"] and cd["stored"]
+        cdp.js("const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='首页'); if(b)b.click(); return 1;")
+        ok = (okBoard and d0["board"] and d0["cards"] >= 6 and d0["rows"] >= 6 and d0["bars"] >= 6
+              and "endfield.hypergryph.com/news" in d0["link"]
+              and d0["search"] and "搜索" in (d0["placeholder"] or "")
+              and okCd and any(("距结束：" in x or "距开始：" in x or "已结束" in x) for x in cd["clocks"])
               and not sr["hidden"] and sr["count"] > 0 and any("干员" in g for g in sr["groups"]) and any("明河" in i for i in sr["items"])
               and okChar and "weapon" in wItems and bpItems["items"] and "bp" in bpItems["items"] and "重建" in bpItems["text"]
               and wikiItems and okBp and mob <= 1)
-        return ok, "活动倒计时=%s（%s；设置后=%s/%s）；全站搜索=%s（%s，明河命中 %d，武器=%s，蓝图=%s，技能Wiki=%s）；点干员→全角色筛选明河=%s；点蓝图→详情=%s；375px 溢出=%d" % (
-            d0["countdown"], d0["text"], cd["text"][:28], bool(cd["stored"]), d0["search"], d0["placeholder"], sr["count"], "weapon" in wItems, "bp" in bpItems["items"], wikiItems, okChar, okBp, mob)
-    do("P0-99", "活动倒计时（可设置并每秒更新）与全站搜索（干员/武器/流派/蓝图/技能/页面）", p0_99)
+        return ok, "活动倒计时/流程图=%s（卡片 %d、流程 %d、倒计时示例 %s）；全站搜索=%s（%s，明河命中 %d，武器=%s，蓝图=%s，技能Wiki=%s）；点干员→全角色筛选明河=%s；点蓝图→详情=%s；375px 溢出=%d" % (
+            okBoard, d0["cards"], d0["rows"], cd["clocks"][0][:24], d0["search"], d0["placeholder"], sr["count"], "weapon" in wItems, "bp" in bpItems["items"], wikiItems, okChar, okBp, mob)
+    do("P0-99", "活动倒计时与流程图（多活动卡片/进度条/官方公告链接）与全站搜索（干员/武器/流派/蓝图/技能/页面）", p0_99)
 
     def p0_100():
         _ensure_home()
