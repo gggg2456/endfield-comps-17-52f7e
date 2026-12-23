@@ -28,6 +28,15 @@ function jsonResponse(status, obj, origin, extra) {
   for (const k of Object.keys(headers)) if (!headers[k]) delete headers[k];
   return new Response(JSON.stringify(obj), { status, headers });
 }
+function scanStatusFromError(e) {
+  const cause = e && typeof e === "object" && "cause" in e ? e.cause : null;
+  if (!cause || typeof cause !== "object") return null;
+  const st = Number(cause.status);
+  if (st === 100) return "pending";
+  if (st === 101) return "scanned";
+  if (st === 102) return "expired";
+  return null;
+}
 function originAllowed(origin) { return !origin || ALLOWED_ORIGINS.has(origin) || ALLOW_LOCAL_RE.test(origin); }
 function purge() {
   const now = Date.now();
@@ -220,7 +229,11 @@ async function handleWeb(request) {
       else if (raw.includes("cancel")) status = "canceled";
       else if (raw.includes("fail") || raw.includes("error")) status = "failed";
       return jsonResponse(200, { status }, origin);
-    } catch (e) { return jsonResponse(502, { error: "扫码状态查询失败，请刷新重试" }, origin); }
+    } catch (e) {
+      const mapped = scanStatusFromError(e);
+      if (mapped) return jsonResponse(200, { status: mapped }, origin);
+      return jsonResponse(502, { error: "扫码状态查询失败，请刷新重试" }, origin);
+    }
   }
   if (request.method !== "POST") return jsonResponse(404, { error: "not found" }, origin);
   const b = await readJson(request);
