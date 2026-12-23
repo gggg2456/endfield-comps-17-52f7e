@@ -867,11 +867,6 @@
     <button class="nav-item" type="button" data-nav="wiki" data-view="wiki">技能 Wiki</button>
     <button class="nav-item" type="button" data-nav="blueprints" data-view="blueprints">基建蓝图库</button>
     <button class="nav-item" type="button" data-nav="inventory" data-view="inventory">BOX &amp; 库存</button>
-    <details class="side-more">
-      <summary>更多 / 建设中</summary>
-      <button class="nav-item" type="button" data-nav="follow" data-view="follow">蓝图关注 <em>建设中</em></button>
-      <button class="nav-item" type="button" data-nav="candidates" data-view="candidates">搜索候选 <em>建设中</em></button>
-    </details>
   </nav>
   <div id="sidebar-account" class="side-account"></div>
 </aside>
@@ -928,9 +923,6 @@
     <p class="view-placeholder">功能开发中</p>
   </section>
   <section id="view-wiki" class="view" aria-label="技能 Wiki" hidden></section>
-  <section id="view-follow" class="view" aria-label="蓝图关注" hidden>
-    <p class="view-placeholder">功能开发中</p>
-  </section>
   <section id="view-inventory" class="view" aria-label="BOX &amp; 库存" hidden>
     <p class="view-placeholder">功能开发中</p>
   </section>
@@ -942,9 +934,6 @@
   </section>
   <section id="view-riic-report" class="view" aria-label="排班报告" hidden>
     <p class="view-placeholder">正在生成报告…</p>
-  </section>
-  <section id="view-candidates" class="view" aria-label="搜索候选" hidden>
-    <p class="view-placeholder">功能开发中</p>
   </section>
 
   <section id="boot-error" class="boot-error" hidden aria-live="polite"></section>
@@ -7417,11 +7406,11 @@
       }).join("") + '</div>' +
       '<h2 class="home-sec">快捷功能</h2><div class="home-quick" id="home-quick">' +
         '<button class="home-quick-card" type="button" data-home-go="comps"><b>配队归档</b><span>共 ' + esc(String(archs.length + subsN)) + ' 套方案</span></button>' +
+        '<button class="home-quick-card" type="button" data-home-go="wiki"><b>技能 Wiki</b><span>35 名干员帝江号技能</span></button>' +
         '<button class="home-quick-card" type="button" data-home-go="blueprints"><b>基建蓝图库</b><span>' + (bpN ? ("已核验 " + bpN) : "暂无收录 / 建设中") + '</span></button>' +
-        '<button class="home-quick-card" type="button" data-home-go="follow"><b>蓝图关注</b><span>建设中</span></button>' +
+        '<button class="home-quick-card" type="button" data-home-go="riic"><b>基建排班（帝江号）</b><span>RIIC-Web 求解器</span></button>' +
         '<button class="home-quick-card" type="button" data-home-go="inventory"><b>BOX &amp; 库存</b><span>已录入干员 ' + esc(String(ownedN)) + '</span></button>' +
-        '<button class="home-quick-card is-disabled" type="button" disabled aria-disabled="true"><b>搜索候选</b><span>功能开发中</span></button></div>' +
-      '<h2 class="home-sec">森空岛账号同步</h2><div id="home-skland">' + sklandPanelHTML() + '</div>' +
+        '<button class="home-quick-card" type="button" data-home-search="1"><b>全站搜索</b><span>干员 / 武器 / 蓝图 / 技能</span></button></div>' +
       '<div class="home-footer"><p>社区来源：B站 / NGA / TapTap / 小黑盒 社区整理</p>' +
       '<details id="home-changelog"><summary>更新记录</summary>' + (data.changelog || []).map(function (c) {
         return '<p>' + esc(c.date || "") + '：' + esc(c.text || "") + '</p>';
@@ -7486,12 +7475,11 @@
     }
   }
 
-  var NAV_VIEWS = ["home", "comps", "arch", "chars", "wiki", "blueprints", "follow", "inventory", "riic", "riic-report", "candidates"];
-  var NAV_FOR_VIEW = { home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints", follow: "follow",
-    inventory: "inventory", riic: "riic", riicreport: "riic", candidates: "candidates" };
-  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地 1.7", wiki: "技能 Wiki · 终末地 1.7", blueprints: "基建蓝图库 · 终末地 1.7", follow: "蓝图关注 · 终末地 1.7",
- inventory: "BOX & 库存 · 终末地 1.7", riic: "基建排班 · 终末地 1.7", riicreport: "排班报告 · 终末地 1.7",
-    candidates: "搜索候选 · 终末地 1.7" };
+  var NAV_VIEWS = ["home", "comps", "arch", "chars", "wiki", "blueprints", "inventory", "riic", "riic-report"];
+  var NAV_FOR_VIEW = { home: "home", comps: "comps", arch: "comps", chars: "comps", wiki: "wiki", blueprints: "blueprints",
+    inventory: "inventory", riic: "riic", riicreport: "riic" };
+  var NAV_DOC_TITLES = { home: TITLE, comps: "配队 · 终末地 1.7", wiki: "技能 Wiki · 终末地 1.7", blueprints: "基建蓝图库 · 终末地 1.7",
+ inventory: "BOX & 库存 · 终末地 1.7", riic: "基建排班 · 终末地 1.7", riicreport: "排班报告 · 终末地 1.7" };
   var currentNav = null;
   function updateNav(key) {
     currentNav = key || "home";
@@ -7523,7 +7511,6 @@
       if (target === "riic") renderRiic();
       if (target === "wiki") renderWiki();
       if (target === "blueprints") renderBlueprints();
-      if (target === "follow") renderFollow();
     }, key);
   }
 
@@ -7554,8 +7541,8 @@
     if (ms === 0) swap(); else setTimeout(swap, ms);
     updateNav(navKey || NAV_FOR_VIEW[next] || "home");
     var STATUS = { home: "已进入首页", comps: "已进入配队", arch: "已进入流派详情", chars: "已进入全部角色",
-      blueprints: "已进入基建蓝图库", follow: "已进入蓝图关注", inventory: "已进入 BOX & 库存",
-      riic: "已进入基建排班", riicreport: "已进入排班报告", candidates: "已进入搜索候选" };
+      blueprints: "已进入基建蓝图库", inventory: "已进入 BOX & 库存",
+      riic: "已进入基建排班", riicreport: "已进入排班报告" };
     $("#status").textContent = STATUS[next] || "";
   }
 
@@ -7687,8 +7674,10 @@
 
         '<span id="bp-count" class="bp-count"></span>' +
       '</div>' +
-      '<div id="bp-content"></div>';
+      '<div id="bp-content"></div>' +
+      '<div id="bp-follow-panel" class="bp-follow-panel"></div>';
     renderBlueprintsList();
+    renderFollow();
   }
   function renderBlueprintsList() {
     var box = document.getElementById("bp-content");
@@ -7903,7 +7892,7 @@
       '</article>';
   }
   function renderFollow() {
-    var view = document.getElementById("view-follow");
+    var view = document.getElementById("bp-follow-panel") || document.getElementById("view-follow");
     if (!view) return;
     ensureFollowStore();
     view.innerHTML = '<div class="inv-head"><h2>蓝图关注</h2><span class="arch-en">BLUEPRINT FOLLOW</span></div>' +
@@ -7926,7 +7915,7 @@
           '<option value="play"' + (followFilters.sort === "play" ? " selected" : "") + '>播放量</option>' +
           '<option value="like"' + (followFilters.sort === "like" ? " selected" : "") + '>点赞</option>' +
           '<option value="favorite"' + (followFilters.sort === "favorite" ? " selected" : "") + '>收藏</option></select>' +
-        '<input id="follow-search" type="search" placeholder="搜索标题 / UP 主 / 蓝图码…" aria-label="搜索候选" value="' + esc(followFilters.query) + '">' +
+        '<input id="follow-search" type="search" placeholder="搜索标题 / UP 主 / 蓝图码…" aria-label="搜索关注候选" value="' + esc(followFilters.query) + '">' +
         '<label class="follow-import-label">导入候选数据<input type="file" id="follow-import" accept=".json"></label>' +
         '<span id="follow-count" class="follow-count"></span>' +
       '</div>' +
@@ -8370,6 +8359,11 @@
       if (/会话不存在|过期|已失效/.test(msg)) {
         sklandSetStatus("扫码会话已失效，请点击刷新二维码重新生成", false);
         var w3 = document.getElementById("skland-qr-wrap"); if (w3) w3.innerHTML = '<span>扫码会话已失效，请刷新二维码</span>';
+        sklandCountdownStop();
+        return;
+      }
+      if (/查询或确认失败|确认失败|扫码状态查询/.test(msg)) {
+        sklandSetStatus(msg + "；也可改用下方代码/凭证输入", false);
         sklandCountdownStop();
         return;
       }
@@ -9116,6 +9110,7 @@
     }
     var homeStyle = t.closest("[data-home-style]");
     if (homeStyle) { openComps(homeStyle.getAttribute("data-home-style")); return; }
+    if (t.closest("[data-home-search]")) { var gsInp = document.getElementById("global-search"); if (gsInp) { var sb0 = document.getElementById("admin-sidebar"), ov0 = document.getElementById("nav-overlay"); if (sb0 && sb0.classList.contains("is-open")) { sb0.classList.remove("is-open"); if (ov0) ov0.classList.remove("is-open"); } gsInp.focus(); gsInp.scrollIntoView({ block: "center" }); } return; }
     var homeGo = t.closest("[data-home-go]");
     if (homeGo) {
       var gv = homeGo.getAttribute("data-home-go");
@@ -9946,14 +9941,21 @@
     cards.forEach(function (el, i) {
       if (!el.hasAttribute("data-fx-ready")) {
         el.setAttribute("data-fx-ready", "1");
-        el.classList.add("fx-spot", "fx-reveal");
+        el.classList.add("fx-spot");
         el.style.setProperty("--fx-i", String(i % 10));
-        if (fxObserver) fxObserver.observe(el); else el.classList.add("is-in");
+        if (el.classList.contains("bp-card")) {
+          el.classList.add("is-in");
+        } else {
+          el.classList.add("fx-reveal");
+          if (fxObserver) fxObserver.observe(el); else el.classList.add("is-in");
+        }
         if ((el.classList.contains("bp-card") || el.classList.contains("wiki-card")) && !el.querySelector(".fx-expand-btn")) {
           var eb = document.createElement("button"); eb.type = "button"; eb.className = "fx-expand-btn"; eb.title = "原位展开"; eb.setAttribute("aria-label", "原位展开卡片"); eb.textContent = "⤢";
           eb.addEventListener("click", function (e) { e.stopPropagation(); e.preventDefault(); fxExpandElement(el); });
           el.appendChild(eb);
         }
+      } else if (!el.classList.contains("is-in") && el.classList.contains("fx-reveal")) {
+        if (fxObserver) fxObserver.observe(el); else el.classList.add("is-in");
       }
     });
     $$(".btn-ghost, .nav-item, .home-quick-card, .side-account-btn, .fx-overview-card").forEach(function (b) {
@@ -10068,8 +10070,6 @@
       renderInventory();
     } else if (state.view === "blueprints") {
       renderBlueprints();
-    } else if (state.view === "follow") {
-      renderFollow();
     } else if (state.view === "riic") {
       renderRiic();
     } else if (state.view === "riic-report") {
