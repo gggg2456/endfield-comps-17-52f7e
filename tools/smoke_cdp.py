@@ -3928,6 +3928,41 @@ def run_checks(env, only):
             d0["countdown"], d0["text"], cd["text"][:28], bool(cd["stored"]), d0["search"], d0["placeholder"], sr["count"], "weapon" in wItems, "bp" in bpItems["items"], wikiItems, okChar, okBp, mob)
     do("P0-99", "活动倒计时（可设置并每秒更新）与全站搜索（干员/武器/流派/蓝图/技能/页面）", p0_99)
 
+    def p0_100():
+        _ensure_home()
+        cdp.js("window.__SKLAND_PROXY_BASE__ = 'https://mock-proxy.test'; localStorage.removeItem('ef_skland_proxy_base'); return 1;")
+        cdp.js("""
+          window.__qCalls=[]; window.__qFetch=window.fetch;
+          window.fetch=function(url, init){ url=String(url||''); init=init||{};
+            window.__qCalls.push({url:url, method:init.method||'GET'});
+            var out, st=200;
+            if (url.indexOf('/api/skland/qr/create')>=0) out={ticket:'TQR', qrUrl:'hypergryph://scan_login?scanId=TQR', device:'REAL-DID'};
+            else if (url.indexOf('/api/skland/qr/check')>=0) out={status:'confirmed', box:{sessionId:'boot-1', account:{nickname:'博士'}, fields:{level:70}, characters:['明河'], weapons:['唤月'], operatorDetails:[{name:'明河',level:80,elite:2}]}};
+            else if (url.indexOf('/api/skland/clear')>=0) out={ok:true};
+            else { out={error:'unexpected'}; st=404; }
+            return Promise.resolve(new Response(JSON.stringify(out),{status:st,headers:{'Content-Type':'application/json'}}));
+          }; return 1;""")
+        cdp.js("const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim()==='BOX & 库存'); b.click(); return 1;")
+        cdp.wait_for("!document.getElementById('view-inventory').hidden", 8)
+        cdp.js("const b=document.querySelector('#view-inventory [data-skland-action=\"start\"]'); b.click(); return 1;")
+        cdp.wait_for("!document.getElementById('skland-modal').hidden", 6)
+        cdp.js("const ag=document.getElementById('skland-agree'); if(ag && !ag.checked) ag.click(); return 1;")
+        cdp.js("document.querySelector('#skland-modal [data-skland-modal-action=\"qr\"]').click(); return 1;")
+        okQr = cdp.wait_for("!!document.getElementById('skland-qr-img') && document.getElementById('skland-qr-img').src.indexOf('data:image') === 0", 8)
+        okSync = cdp.wait_for("!!document.querySelector('#skland-panel .skland-kv') && document.getElementById('skland-modal').hidden", 8)
+        d = cdp.jsjson("""
+          const img = document.getElementById('skland-qr-img');
+          return { srcPrefix: img ? img.src.slice(0, 22) : '', modalHidden: document.getElementById('skland-modal').hidden,
+                   calls: (window.__qCalls || []).map(c => c.url), hasKv: !!document.querySelector('#skland-panel .skland-kv'),
+                   chars: JSON.parse(localStorage.getItem('endfield_owned_ops') || '[]') };""")
+        cdp.js("window.fetch = window.__qFetch; window.__SKLAND_PROXY_BASE__=''; localStorage.removeItem('endfield_owned_ops'); localStorage.removeItem('endfield_owned_weapons'); return 1;")
+        cdp.send("Page.reload", {"ignoreCache": True})
+        cdp.wait_for("document.body && document.body.dataset.ready === '1'", 12)
+        ok = (okQr and okSync and d["modalHidden"] and d["hasKv"]
+              and any("/qr/check" in u for u in d["calls"]) and not any("/auth/exchange" in u for u in d["calls"])
+              and len(d["chars"]) >= 1)
+        return ok, "hypergryph:// 二维码→data:image 渲染=%s（%s）；无状态扫码 box 直接同步=%s；调用=%s；Box 文件=%s" % (okQr, d["srcPrefix"], d["hasKv"], "/".join([u.split("/api/skland/")[-1].split("?")[0] for u in d["calls"]]), ",".join(d["chars"]))
+    do("P0-100", "扫码二维码真实渲染（qrcode.js 将 hypergryph://scanUrl 转二维码图）与无状态扫码确认直接同步 Box", p0_100)
     def p0_93():
         cdp.js("window.scrollTo(0,0); const b=[...document.querySelectorAll('#site-nav .nav-item')].find(x=>x.textContent.trim().indexOf('配队')===0); if(b)b.click(); return 1;")
         cdp.wait_for("!document.getElementById('view-comps').hidden", 6)

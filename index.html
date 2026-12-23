@@ -6561,6 +6561,7 @@
 }</script>
 
 <script src="vendor/html2canvas.min.js" defer></script>
+<script src="vendor/qrcode.js"></script>
 
 <script>
 (function () {
@@ -8318,7 +8319,18 @@
       if (!ticket || !qrUrl) throw new Error("扫码接口不支持");
       sklandState.ticket = ticket; sklandState.device = device;
       wrap = document.getElementById("skland-qr-wrap");
-      if (wrap) wrap.innerHTML = '<img id="skland-qr-img" src="' + esc(qrUrl) + '" alt="森空岛登录二维码">';
+      if (wrap) {
+        var qrImg = "";
+        if (/^data:image\//.test(qrUrl) || /^https?:\/\//.test(qrUrl)) {
+          qrImg = '<img id="skland-qr-img" src="' + esc(qrUrl) + '" alt="森空岛登录二维码">';
+        } else if (window.qrcode) {
+          try {
+            var qr = window.qrcode(0, "M"); qr.addData(qrUrl); qr.make();
+            qrImg = '<img id="skland-qr-img" src="' + qr.createDataURL(6, 4) + '" alt="森空岛登录二维码">';
+          } catch (e) { qrImg = ""; }
+        }
+        wrap.innerHTML = qrImg || '<span>二维码生成失败，请刷新重试</span>';
+      }
       sklandSetStatus("请使用森空岛 App 扫码授权（等待扫码）", false);
       sklandCountdownStart();
       sklandPollQr(ticket, device);
