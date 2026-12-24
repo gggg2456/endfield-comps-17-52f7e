@@ -47,9 +47,13 @@ async function getJSON(key) {
 async function del(key) { try { await store.delete(key); } catch {} }
 
 async function handleQr(request, url, path, origin) {
+  if (request.method === "OPTIONS") {
+    const h = { "Access-Control-Allow-Origin": allowOrigin(origin), "Access-Control-Allow-Headers": "Content-Type, Accept, X-Session-Id", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600" };
+    if (!h["Access-Control-Allow-Origin"]) delete h["Access-Control-Allow-Origin"];
+    return new Response(null, { status: 204, headers: h });
+  }
   const sid = sidOf(request);
   if (!sid) return json(400, { error: "缺少会话标识" }, origin);
-  if (request.method === "OPTIONS") return json(204, {}, origin);
   const store_ = { store, get: getJSON, set: (k, v) => store.setJSON(k, v), del };
   if (path === "/api/skland/qr/create" && request.method === "POST") {
     try {
