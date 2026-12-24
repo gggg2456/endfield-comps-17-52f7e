@@ -4,6 +4,7 @@
 import { createSklandCore } from "../../server/skland-core.mjs";
 import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY, STORAGE_USER_ID_KEY } from "skland-kit";
 import { getStore } from "@netlify/blobs";
+// deploy-trigger: gacha+ark-info+endfield-sanity
 
 const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
