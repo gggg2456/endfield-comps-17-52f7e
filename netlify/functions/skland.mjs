@@ -5,10 +5,27 @@ import { createSklandCore } from "../../server/skland-core.mjs";
 import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY, STORAGE_USER_ID_KEY } from "skland-kit";
 import { getStore } from "@netlify/blobs";
 
-const core = createSklandCore({ statelessQr: true });
 const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear"];
+const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
+const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget"];
+const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
+async function makeRemember(s) {
+  if (!s || !s.cred || !s.token) return "";
+  const token = crypto.randomUUID();
+  await store.setJSON("remember:" + token, { cred: s.cred, token: s.token, did: s.did || "", userId: s.userId || "", createdAt: Date.now(), lastUsedAt: Date.now() });
+  return token;
+}
+async function getRemember(token) {
+  if (!REMEMBER_RE.test(token || "")) return null;
+  try {
+    const v = await store.get("remember:" + token, { type: "json" });
+    if (!v || !v.cred || !v.token) return null;
+    if (Date.now() - (v.lastUsedAt || v.createdAt || 0) > REMEMBER_TTL) { await store.delete("remember:" + token); return null; }
+    return v;
+  } catch { return null; }
+}
 
 function allowOrigin(origin) {
   if (origin === "https://gggg2456.github.io" || origin === "https://gilded-vacherin-d51c84.netlify.app") return origin;
@@ -112,7 +129,8 @@ async function handleQr(request, url, path, origin) {
       const sessionId = crypto.randomUUID();
       await store_.set("sess:" + sid + ":" + sessionId, { cred, token, did, userId, createdAt: Date.now() });
       await store_.del("scan:" + sid + ":" + ticket);
-      return json(200, { ok: true, sessionId }, origin);
+      const rememberToken = await makeRemember({ cred, token, did, userId });
+      return json(200, { ok: true, sessionId, rememberToken }, origin);
     } catch { return json(502, { error: "换取会话失败，请刷新二维码重试" }, origin); }
   }
   if (path === "/api/skland/box/fetch" && request.method === "POST") {
@@ -141,11 +159,46 @@ async function handleQr(request, url, path, origin) {
       return json(502, { error: "获取账号信息失败（" + stage + (detail ? "：" + detail : "") + "），请刷新二维码重试" }, origin);
     }
   }
+  if (path === "/api/skland/session/restore" && request.method === "POST") {
+    const body = await readBody(request);
+    if (body === null) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const token = String(body.token || "");
+    const rem = await getRemember(token);
+    if (!rem) return json(404, { error: "登录信息已失效，请重新同步", code: "REMEMBER_EXPIRED" }, origin);
+    try {
+      const client = createClient({ timeout: 30000 });
+      await client.storage.setItems([
+        { key: STORAGE_CREDENTIAL_KEY, value: rem.cred },
+        { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token },
+        { key: STORAGE_DID_KEY, value: rem.did || "" },
+        ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])
+      ]);
+      let payload = null;
+      try { payload = await core.fetchPayload(client); } catch (e) {
+        try {
+          await client.refresh();
+          payload = await core.fetchPayload(client);
+        } catch (e2) { return json(502, { error: "自动恢复登录失败，请重新同步", code: "REMEMBER_FAILED" }, origin); }
+      }
+      const cred = await client.storage.getItem(STORAGE_CREDENTIAL_KEY) || rem.cred;
+      const newToken = await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY) || rem.token;
+      const did = (await client.storage.getItem(STORAGE_DID_KEY)) || rem.did || "";
+      await store.setJSON("remember:" + token, { ...rem, cred, token: newToken, did, lastUsedAt: Date.now() });
+      return json(200, { ...payload, sessionId: crypto.randomUUID(), rememberToken: token }, origin);
+    } catch { return json(502, { error: "自动恢复登录失败，请重新同步" }, origin); }
+  }
+  if (path === "/api/skland/session/forget" && request.method === "POST") {
+    const body = await readBody(request) || {};
+    const token = String(body.token || "");
+    if (REMEMBER_RE.test(token)) await store.del("remember:" + token);
+    return json(200, { ok: true }, origin);
+  }
   if (path === "/api/skland/clear" && request.method === "POST") {
     try {
       const body = await readBody(request) || {};
       if (body.sessionId) await store_.del("sess:" + sid + ":" + String(body.sessionId));
       if (body.ticket) await store_.del("scan:" + sid + ":" + String(body.ticket));
+      if (body.rememberToken && REMEMBER_RE.test(String(body.rememberToken))) await store_.del("remember:" + String(body.rememberToken));
     } catch {}
     return json(200, { ok: true }, origin);
   }

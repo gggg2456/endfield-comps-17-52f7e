@@ -1,7 +1,7 @@
 // 可复用森空岛代理核心：skland-kit 真实设备 dId/签名、扫码/凭证流程、多用户 X-Session-Id 会话隔离、TTL、限流与 CORS。
 // Node 适配器（server/skland-proxy.mjs / Render / 本地）复用本模块。
 // token/cred/scanCode/data.content 只驻留服务端内存，不写日志、不返回前端、不持久化。
-import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY } from "skland-kit";
+import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY, STORAGE_USER_ID_KEY } from "skland-kit";
 
 export function createSklandCore(options = {}) {
 const ALLOWED_ORIGINS = new Set(["https://gggg2456.github.io", "https://gilded-vacherin-d51c84.netlify.app"]);
@@ -353,8 +353,18 @@ async function handleWeb(request) {
       }
       const payload = await fetchPayload(client, b.role);
       const sessionId = rid();
-      // 凭证流程返回后即释放服务端凭据（不写入 sessions）
-      return jsonResponse(200, { ...payload, sessionId }, origin);
+      let extra = null;
+      if (typeof options.onSession === "function") {
+        try {
+          extra = await options.onSession({
+            cred: await client.storage.getItem(STORAGE_CREDENTIAL_KEY),
+            token: await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY),
+            did: (await client.storage.getItem(STORAGE_DID_KEY)) || "",
+            userId: (await client.storage.getItem(STORAGE_USER_ID_KEY)) || ""
+          });
+        } catch (e) {}
+      }
+      return jsonResponse(200, { ...payload, sessionId, ...(extra || {}) }, origin);
     } catch (e) { return jsonResponse(502, { error: "凭证无效或上游不可用" }, origin); }
   }
   if (path === "/api/skland/clear") {
