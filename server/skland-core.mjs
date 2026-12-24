@@ -133,6 +133,9 @@ function normalizeDetail(details) {
     characters.push(name);
     const nodes = Array.isArray(raw.talent?.latestSpaceshipSkillNodes) ? raw.talent.latestSpaceshipSkillNodes : [];
     operatorDetails.push({ name, level: raw.level, elite: raw.evolvePhase, latestSpaceshipSkillNodes: nodes });
+    // 森空岛角色卡把武器放在每个角色的 weapon.weaponData.name（没有顶层 weapons 列表）
+    const wn = String(raw.weapon?.weaponData?.name || raw.weapon?.name || raw.weaponName || "").trim();
+    if (wn && !weapons.includes(wn)) weapons.push(wn);
   }
   // 武器：森空岛卡片可能包含武器列表，保留可识别名称；没有则空数组
   const wlist = pick(detail, ["weapons", "weaponList", "equipments"]) || [];
