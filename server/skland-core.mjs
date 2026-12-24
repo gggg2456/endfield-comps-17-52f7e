@@ -364,6 +364,7 @@ async function handleWeb(request) {
           });
         } catch (e) {}
       }
+      // 凭证流程返回后即释放服务端凭据（不写入 sessions）
       return jsonResponse(200, { ...payload, sessionId, ...(extra || {}) }, origin);
     } catch (e) { return jsonResponse(502, { error: "凭证无效或上游不可用" }, origin); }
   }
