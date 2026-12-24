@@ -9,7 +9,7 @@ const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
 const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
 const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget"];
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha"];
 const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";
@@ -63,6 +63,79 @@ async function getJSON(key) {
 }
 async function del(key) { try { await store.delete(key); } catch {} }
 
+
+async function gachaFetchJson(url, opts) {
+  const r = await fetch(url, { ...(opts || {}), headers: { "User-Agent": "Skland/1.32.1 (com.hypergryph.skland; build:103201004; Android 33; ) Okhttp/4.11.0", "Accept-Encoding": "gzip", "Connection": "close", ...(opts && opts.headers ? opts.headers : {}) } });
+  const txt = await r.text();
+  let j = null; try { j = JSON.parse(txt); } catch {}
+  return { status: r.status, json: j || {}, headers: r.headers };
+}
+async function hypergryphWebToken(sklandToken) {
+  const r = await gachaFetchJson("https://as.hypergryph.com/user/oauth2/v2/grant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ appCode: "be36d44aa36bfb5b", token: sklandToken, type: 1 }) });
+  return r.json && r.json.data && r.json.data.token ? r.json.data.token : "";
+}
+async function roleTokenByUid(uid, webToken) {
+  const r = await gachaFetchJson("https://binding-api-account-prod.hypergryph.com/account/binding/v1/u8_token_by_uid", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ uid: String(uid), token: webToken }) });
+  return r.json && r.json.data && r.json.data.token ? r.json.data.token : "";
+}
+function summarizeGacha(records) {
+  const total = records.length; const six = records.filter(function (r) { return Number(r.rarity) >= 6; }).length;
+  const sorted = records.slice().sort(function (a, b) { return (a.ts || 0) - (b.ts || 0); });
+  let pity = 0; sorted.forEach(function (r) { if (Number(r.rarity) >= 6) pity = 0; else pity++; });
+  const pools = {}; const sixPools = {};
+  records.forEach(function (r) { const p = r.poolName || "未知卡池"; pools[p] = (pools[p] || 0) + 1; if (Number(r.rarity) >= 6) sixPools[p] = (sixPools[p] || 0) + 1; });
+  return { total: total, six: six, rate: total ? Number((six / total * 100).toFixed(2)) : 0, avg: six ? Number((total / six).toFixed(1)) : null, pity: sorted.length ? pity : null, pools: pools, sixPools: sixPools, upNote: "接口抽卡记录不含 UP 标记，UP 分布待补；以下为各卡池 6★ 分布" };
+}
+async function fetchArknightsGacha(webToken, uid) {
+  const roleToken = await roleTokenByUid(uid, webToken);
+  if (!roleToken) return null;
+  const login = await gachaFetchJson("https://ak.hypergryph.com/user/api/role/login", { method: "POST", headers: { "Content-Type": "application/json", Accept: "application/json" }, body: JSON.stringify({ token: roleToken }) });
+  let cookie = ""; try { const sc = login.headers.getSetCookie ? login.headers.getSetCookie() : [login.headers.get("set-cookie") || ""]; for (const c of sc) { const m = /ak-user-center=([^;]+)/.exec(c || ""); if (m) cookie = "ak-user-center=" + m[1]; } } catch {}
+  if (!cookie) return null;
+  const headers = { "X-Account-Token": webToken, "X-Role-Token": roleToken, "Cookie": cookie, "Accept": "application/json" };
+  const cateRes = await gachaFetchJson("https://ak.hypergryph.com/user/api/inquiry/gacha/cate?uid=" + encodeURIComponent(uid), { headers });
+  const cates = (cateRes.json && cateRes.json.data) || [];
+  const records = [];
+  for (const cate of cates) {
+    let gachaTs = "", pos = "";
+    for (let page = 0; page < 30; page++) {
+      let url = "https://ak.hypergryph.com/user/api/inquiry/gacha/history?uid=" + encodeURIComponent(uid) + "&category=" + encodeURIComponent(cate.id || "") + "&size=100";
+      if (gachaTs && pos !== "") url += "&gachaTs=" + encodeURIComponent(gachaTs) + "&pos=" + encodeURIComponent(pos);
+      const r = await gachaFetchJson(url, { headers });
+      const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
+      list.forEach(function (x) { records.push({ name: x.charName || x.charId || "", rarity: Number(x.rarity) || 0, poolName: x.poolName || cate.name || "", ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "arknights" }); });
+      if (!data.hasMore || !list.length) break;
+      const last = list[list.length - 1]; gachaTs = String(last.gachaTs || ""); pos = String(last.pos !== undefined ? last.pos : "");
+      if (!gachaTs) break;
+    }
+  }
+  return records;
+}
+async function fetchEndfieldGacha(webToken, roleId, serverId) {
+  const roleToken = await roleTokenByUid(roleId, webToken);
+  if (!roleToken) return null;
+  const records = [];
+  const jobs = [["char", "E_CharacterGachaPoolType_Standard"], ["char", "E_CharacterGachaPoolType_Special"], ["char", "E_CharacterGachaPoolType_Beginner"], ["weapon", ""]];
+  for (const job of jobs) {
+    const kind = job[0]; const poolType = job[1]; let seq = "";
+    for (let page = 0; page < 20; page++) {
+      let url = "https://ef-webview.hypergryph.com/api/record/" + kind + "?token=" + encodeURIComponent(roleToken) + "&server_id=" + encodeURIComponent(serverId) + "&lang=zh-cn";
+      if (poolType) url += "&pool_type=" + encodeURIComponent(poolType);
+      if (seq) url += "&seq_id=" + encodeURIComponent(seq);
+      const r = await gachaFetchJson(url);
+      if (r.json && r.json.code) break;
+      const data = (r.json && r.json.data) || {}; const list = Array.isArray(data.list) ? data.list : [];
+      list.forEach(function (x) {
+        const name = kind === "weapon" ? (x.weaponName || x.weaponId || "") : (x.charName || x.charId || "");
+        records.push({ name: name, rarity: Number(x.rarity) || 0, poolName: x.poolName || (kind === "weapon" ? "武器池" : "角色池"), ts: Math.floor(Number(x.gachaTs) / 1000) || 0, game: "endfield", kind: kind });
+      });
+      if (!data.hasMore || !list.length) break;
+      seq = String(list[list.length - 1].seqId || "");
+      if (!seq) break;
+    }
+  }
+  return records;
+}
 async function handleQr(request, url, path, origin) {
   if (request.method === "OPTIONS") {
     const h = { "Access-Control-Allow-Origin": allowOrigin(origin), "Access-Control-Allow-Headers": "Content-Type, Accept, X-Session-Id", "Access-Control-Allow-Methods": "GET, POST, OPTIONS", "Access-Control-Max-Age": "600" };
@@ -158,6 +231,39 @@ async function handleQr(request, url, path, origin) {
       try { const c = e && e.cause; if (c) detail = String(c.msg || c.message || (c.code !== undefined ? ("code " + c.code) : "")).replace(/[A-Za-z0-9+/=_-]{24,}/g, "").slice(0, 40); } catch {}
       return json(502, { error: "获取账号信息失败（" + stage + (detail ? "：" + detail : "") + "），请刷新二维码重试" }, origin);
     }
+  }
+  if (path === "/api/skland/gacha" && request.method === "POST") {
+    const body = await readBody(request);
+    if (body === null) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const remTok = String(body.token || "");
+    const rem = await getRemember(remTok);
+    if (!rem) return json(401, { error: "请先登录账户", code: "LOGIN_REQUIRED" }, origin);
+    const game = String(body.game || "endfield") === "arknights" ? "arknights" : "endfield";
+    try {
+      const client = createClient({ timeout: 30000 });
+      await client.storage.setItems([
+        { key: STORAGE_CREDENTIAL_KEY, value: rem.cred },
+        { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token },
+        { key: STORAGE_DID_KEY, value: rem.did || "" },
+        ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])
+      ]);
+      const payload = await core.fetchPayload(client);
+      const webToken = await hypergryphWebToken(rem.token);
+      if (!webToken) return json(502, { error: "获取通行证令牌失败，请重新同步", code: "GACHA_TOKEN_FAILED" }, origin);
+      let records = null;
+      if (game === "arknights") {
+        const role = (payload.arknightsRoles || [])[0];
+        if (!role) return json(404, { error: "该账号未绑定明日方舟角色", code: "NO_ROLE" }, origin);
+        records = await fetchArknightsGacha(webToken, role.uid);
+      } else {
+        const role = payload.selectedRole || (payload.roles || [])[0];
+        if (!role) return json(404, { error: "该账号未绑定终末地角色", code: "NO_ROLE" }, origin);
+        records = await fetchEndfieldGacha(webToken, role.roleId, role.serverId);
+      }
+      if (!records) return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FETCH_FAILED" }, origin);
+      const summary = summarizeGacha(records);
+      return json(200, { ok: true, game: game, summary: summary, recordCount: records.length }, origin);
+    } catch (e) { return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FAILED" }, origin); }
   }
   if (path === "/api/skland/session/restore" && request.method === "POST") {
     const body = await readBody(request);
