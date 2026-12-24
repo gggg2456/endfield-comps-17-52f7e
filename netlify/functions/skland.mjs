@@ -2,7 +2,7 @@
 // 扫码流程使用 Netlify Blobs 持久化中间会话，并拆成短请求：
 // create -> check(1 次上游) -> exchange(3 次) -> box/fetch(2 次)，避免单请求超时与跨实例丢内存。
 import { createSklandCore } from "../../server/skland-core.mjs";
-import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY } from "skland-kit";
+import { createClient, STORAGE_CREDENTIAL_KEY, STORAGE_OAUTH_TOKEN_KEY, STORAGE_DID_KEY, STORAGE_USER_ID_KEY } from "skland-kit";
 import { getStore } from "@netlify/blobs";
 
 const core = createSklandCore({ statelessQr: true });
@@ -103,13 +103,14 @@ async function handleQr(request, url, path, origin) {
       await client.storage.setItems([{ key: STORAGE_DID_KEY, value: scan.device }]);
       const oauth = await client.collections.hypergryph.getOAuthTokenByScanCode(scan.scanCode);
       const grant = await client.collections.hypergryph.grantAuthorizeCode(oauth);
-      await client.signIn(grant.code);
+      const auth = await client.signIn(grant.code);
       const cred = await client.storage.getItem(STORAGE_CREDENTIAL_KEY);
       const token = await client.storage.getItem(STORAGE_OAUTH_TOKEN_KEY);
       const did = (await client.storage.getItem(STORAGE_DID_KEY)) || scan.device;
+      const userId = auth?.userId || (await client.storage.getItem(STORAGE_USER_ID_KEY)) || "";
       if (!cred || !token) return json(502, { error: "换取会话失败，请刷新二维码重试" }, origin);
       const sessionId = crypto.randomUUID();
-      await store_.set("sess:" + sid + ":" + sessionId, { cred, token, did, createdAt: Date.now() });
+      await store_.set("sess:" + sid + ":" + sessionId, { cred, token, did, userId, createdAt: Date.now() });
       await store_.del("scan:" + sid + ":" + ticket);
       return json(200, { ok: true, sessionId }, origin);
     } catch { return json(502, { error: "换取会话失败，请刷新二维码重试" }, origin); }
@@ -122,16 +123,23 @@ async function handleQr(request, url, path, origin) {
     if (!sess) return json(404, { error: "会话不存在或已过期，请重新扫码" }, origin);
     try {
       const client = createClient({ timeout: 30000 });
-      await client.storage.setItems([
+      const items = [
         { key: STORAGE_CREDENTIAL_KEY, value: sess.cred },
         { key: STORAGE_OAUTH_TOKEN_KEY, value: sess.token },
         { key: STORAGE_DID_KEY, value: sess.did },
-      ]);
+      ];
+      if (sess.userId) items.push({ key: STORAGE_USER_ID_KEY, value: sess.userId });
+      await client.storage.setItems(items);
       const payload = await core.fetchPayload(client);
       if (!payload.characters.length) return json(404, { error: "该账号终末地角色未返回干员列表" }, origin);
       await store_.del("sess:" + sid + ":" + sessionId);
       return json(200, { ...payload, sessionId }, origin);
-    } catch { return json(502, { error: "获取账号信息失败，请刷新二维码重试" }, origin); }
+    } catch (e) {
+      const stage = (e && e.qrStage) || "处理角色数据";
+      let detail = "";
+      try { const c = e && e.cause; if (c) detail = String(c.msg || c.message || (c.code !== undefined ? ("code " + c.code) : "")).replace(/[A-Za-z0-9+/=_-]{24,}/g, "").slice(0, 40); } catch {}
+      return json(502, { error: "获取账号信息失败（" + stage + (detail ? "：" + detail : "") + "），请刷新二维码重试" }, origin);
+    }
   }
   if (path === "/api/skland/clear" && request.method === "POST") {
     try {

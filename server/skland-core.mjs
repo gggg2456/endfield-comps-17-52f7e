@@ -150,12 +150,15 @@ function normalizeDetail(details) {
   return { account, fields, characters, weapons, operatorDetails, facilityLevels };
 }
 async function fetchPayload(client, role) {
-  const binding = await client.collections.player.getBinding();
+  let binding;
+  try { binding = await client.collections.player.getBinding(); } catch (e) { e.qrStage = "绑定角色查询"; throw e; }
   const roles = endfieldRoles(binding);
   if (!roles.length) throw new Error("该森空岛账号没有可用的终末地角色");
   const chosen = role && role.roleId ? (roles.find(r => r.roleId === role.roleId && r.serverId === role.serverId) || roles[0]) : roles[0];
-  const details = await client.collections.player.getEndfieldDetails({ roleId: chosen.roleId, serverId: chosen.serverId });
-  const out = normalizeDetail(details);
+  let details;
+  try { details = await client.collections.player.getEndfieldDetails({ roleId: chosen.roleId, serverId: chosen.serverId }); } catch (e) { e.qrStage = "角色详情查询"; throw e; }
+  let out;
+  try { out = normalizeDetail(details); } catch (e) { e.qrStage = "角色数据解析"; throw e; }
   const acct = out.account || {};
   if (!acct.uid) acct.uid = chosen.roleId;
   if (!acct.server) acct.server = chosen.serverName || chosen.serverId;
