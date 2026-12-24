@@ -75,29 +75,47 @@ function pick(obj, keys) {
   return undefined;
 }
 function endfieldRoles(binding) {
-  // skland-kit player.getBinding() 返回 data；兼容 list/bindingList/roles 结构
-  const list = pick(binding, ["list", "bindingList", "items"]);
-  const arr = Array.isArray(list) ? list : (Array.isArray(binding?.list) ? binding.list : []);
-  for (const it of arr) {
-    if (!it || typeof it !== "object") continue;
-    if (!JSON.stringify(it).toLowerCase().includes("endfield")) continue;
-    const roles = it.roles || it.bindingList || it.list || it.items || [];
-    if (Array.isArray(roles) && roles.length) {
-      return roles.filter(r => r && r.roleId).map(r => ({ roleId: String(r.roleId), serverId: String(r.serverId || r.channelMasterId || ""), name: r.nickname || r.roleName || r.name || "", serverName: r.serverName || r.server || "", level: r.level }));
-    }
-    if (it.roleId) return [{ roleId: String(it.roleId), serverId: String(it.serverId || it.channelMasterId || ""), name: it.nickname || it.roleName || it.name || "", serverName: it.serverName || it.server || "", level: it.level }];
-  }
-  const found = [];
-  const walk = (x) => {
-    if (!x || typeof x !== "object") return;
-    if (Array.isArray(x)) { x.forEach(walk); return; }
-    if (x.roleId && (x.serverId || x.channelMasterId)) {
-      const r = { roleId: String(x.roleId), serverId: String(x.serverId || x.channelMasterId), name: x.nickname || x.roleName || x.name || "", serverName: x.serverName || x.server || "", level: x.level };
-      if (!found.some(f => f.roleId === r.roleId)) found.push(r);
-    }
-    Object.values(x).forEach(v => { if (v && typeof v === "object") walk(v); });
+  // skland-kit getBinding() 返回 AppBindingList：list[].bindingList[] 里每个玩家有 gameName/gameId + roles[]（终末地角色字段 roleId/serverId/nickname）
+  const tagged = [], other = [], seen = new Set();
+  const add = (r, p, bucket) => {
+    if (!r || typeof r !== "object" || !r.roleId) return;
+    const roleId = String(r.roleId);
+    const serverId = String(r.serverId || r.channelMasterId || p?.channelMasterId || "");
+    const key = roleId + "|" + serverId;
+    if (seen.has(key)) return;
+    seen.add(key);
+    bucket.push({
+      roleId, serverId,
+      name: r.nickname || r.roleName || r.name || p?.nickName || p?.nickname || "",
+      serverName: r.serverName || r.server || p?.channelName || "",
+      level: r.level,
+      isDefault: !!(r.isDefault || p?.defaultRole && String(p.defaultRole.roleId) === roleId || p?.isDefault)
+    });
   };
-  walk(binding); return found;
+  const walkPlayers = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x)) { x.forEach(walkPlayers); return; }
+    if (Array.isArray(x.roles) && x.roles.some(r => r && r.roleId)) {
+      const isEnd = /终末地|endfield/i.test(String(x.gameName || x.game || x.name || ""));
+      x.roles.forEach(r => add(r, x, isEnd ? tagged : other));
+    }
+    Object.values(x).forEach(v => { if (v && typeof v === "object") walkPlayers(v); });
+  };
+  walkPlayers(binding);
+  let out = tagged.length ? tagged : other;
+  if (!out.length) {
+    // 兼容旧结构 / 平铺 roleId 对象
+    const legacy = [];
+    const walk = (x) => {
+      if (!x || typeof x !== "object") return;
+      if (Array.isArray(x)) { x.forEach(walk); return; }
+      if (x.roleId) add(x, null, legacy);
+      Object.values(x).forEach(v => { if (v && typeof v === "object") walk(v); });
+    };
+    walk(binding); out = legacy;
+  }
+  // 默认角色排前
+  return out.slice().sort((a, b) => (b.isDefault ? 1 : 0) - (a.isDefault ? 1 : 0));
 }
 function normalizeDetail(details) {
   const envelope = details && typeof details === "object" ? details : {};
@@ -153,7 +171,7 @@ async function fetchPayload(client, role) {
   let binding;
   try { binding = await client.collections.player.getBinding(); } catch (e) { e.qrStage = "绑定角色查询"; throw e; }
   const roles = endfieldRoles(binding);
-  if (!roles.length) throw new Error("该森空岛账号没有可用的终末地角色");
+  if (!roles.length) { const e = new Error("该森空岛账号没有可用的终末地角色"); e.qrStage = "绑定角色为空"; throw e; }
   const chosen = role && role.roleId ? (roles.find(r => r.roleId === role.roleId && r.serverId === role.serverId) || roles[0]) : roles[0];
   let details;
   try { details = await client.collections.player.getEndfieldDetails({ roleId: chosen.roleId, serverId: chosen.serverId }); } catch (e) { e.qrStage = "角色详情查询"; throw e; }
