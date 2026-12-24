@@ -9,7 +9,7 @@ const store = getStore({ name: "skland", consistency: "strong" });
 const TTL = 10 * 60 * 1000;
 const REMEMBER_TTL = 30 * 24 * 3600 * 1000;
 const core = createSklandCore({ statelessQr: true, onSession: async (s) => ({ rememberToken: await makeRemember(s) }) });
-const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha"];
+const QR_PATHS = ["/api/skland/qr/create", "/api/skland/qr/check", "/api/skland/auth/exchange", "/api/skland/box/fetch", "/api/skland/clear", "/api/skland/session/restore", "/api/skland/session/forget", "/api/skland/gacha", "/api/skland/ark-info"];
 const REMEMBER_RE = /^[0-9a-f-]{20,60}$/i;
 async function makeRemember(s) {
   if (!s || !s.cred || !s.token) return "";
@@ -264,6 +264,28 @@ async function handleQr(request, url, path, origin) {
       const summary = summarizeGacha(records);
       return json(200, { ok: true, game: game, summary: summary, recordCount: records.length }, origin);
     } catch (e) { return json(502, { error: "拉取抽卡记录失败，请稍后重试", code: "GACHA_FAILED" }, origin); }
+  }
+  if (path === "/api/skland/ark-info" && request.method === "POST") {
+    const body = await readBody(request);
+    if (body === null) return json(400, { error: "请求体不是合法 JSON" }, origin);
+    const rem = await getRemember(String(body.token || ""));
+    if (!rem) return json(401, { error: "请先登录账户", code: "LOGIN_REQUIRED" }, origin);
+    try {
+      const client = createClient({ timeout: 30000 });
+      await client.storage.setItems([{ key: STORAGE_CREDENTIAL_KEY, value: rem.cred }, { key: STORAGE_OAUTH_TOKEN_KEY, value: rem.token }, { key: STORAGE_DID_KEY, value: rem.did || "" }, ...(rem.userId ? [{ key: STORAGE_USER_ID_KEY, value: rem.userId }] : [])]);
+      const payload = await core.fetchPayload(client);
+      const role = (payload.arknightsRoles || [])[0];
+      if (!role) return json(404, { error: "该账号未绑定明日方舟角色", code: "NO_ROLE" }, origin);
+      const info = await client.collections.player.getInfo({ uid: role.uid });
+      const st = info.status || {}; const ap = st.ap || {}; const b = info.building || {};
+      const roomsOf = (arr) => Array.isArray(arr) ? arr.map(function (r) { return { level: r.level, chars: (r.chars || []).map(function (c) { return c.name || c.charId || ""; }), speed: r.speed, comfort: r.comfort, formulaId: r.formulaId, state: r.state }; }) : [];
+      return json(200, { ok: true, game: "arknights", summary: {
+        name: st.name || role.name || "", level: st.level, ap: { current: ap.current, max: ap.max, completeRecoveryTime: ap.completeRecoveryTime, lastApAddTime: ap.lastApAddTime },
+        charsCount: Array.isArray(info.chars) ? info.chars.length : null,
+        building: { control: roomsOf(b.control ? [b.control] : [])[0] || null, powers: roomsOf(b.powers), manufactures: roomsOf(b.manufactures), tradings: roomsOf(b.tradings), dormitories: roomsOf(b.dormitories), hire: b.hire ? { level: b.hire.level, state: b.hire.state } : null, meeting: b.meeting ? { level: b.meeting.level } : null, labor: b.labor || null, tiredChars: Array.isArray(b.tiredChars) ? b.tiredChars.length : null, furniture: b.furniture || null },
+        routines: info.routine || null, campaign: info.campaign ? { reward: info.campaign.reward || null } : null
+      } }, origin);
+    } catch (e) { return json(502, { error: "获取明日方舟森空岛信息失败，请稍后重试" }, origin); }
   }
   if (path === "/api/skland/session/restore" && request.method === "POST") {
     const body = await readBody(request);

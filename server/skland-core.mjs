@@ -159,7 +159,20 @@ function normalizeDetail(details) {
   const roomType = { 1: "control", 2: "manufacture1", 3: "manufacture2", 4: "grow", 5: "guest" };
   const roomIdx = { 2: 0, 3: 0 };
   const facilityLevels = {};
-  const rooms = detail.spaceShip?.rooms || detail.spaceShip?.spaceShip?.rooms || [];
+  const domainList = Array.isArray(detail.domain) ? detail.domain : [];
+  const domain0 = domainList.find((d) => d && d.dungeon) || domainList[0] || null;
+  if (domain0 && domain0.dungeon) {
+    const dg = domain0.dungeon;
+    if (dg.curStamina !== undefined) fields.sanity = Number(dg.curStamina);
+    if (dg.maxStamina !== undefined) fields.sanityMax = Number(dg.maxStamina);
+    if (dg.maxTs !== undefined) { const ts = Number(dg.maxTs); if (isFinite(ts) && ts > 0) fields.recoverTime = new Date(ts * 1000).toISOString(); }
+  }
+  const roomList = [];
+  if (Array.isArray(detail.spaceShip?.rooms)) roomList.push(...detail.spaceShip.rooms);
+  if (Array.isArray(detail.spaceShip?.spaceShip?.rooms)) roomList.push(...detail.spaceShip.spaceShip.rooms);
+  for (const dm of domainList) if (dm && Array.isArray(dm.spaceShip?.rooms)) roomList.push(...dm.spaceShip.rooms);
+  if (roomList.length) fields.facilitySummary = roomList.map((r) => "T" + r.type + " Lv" + r.level).join(" / ");
+  const rooms = roomList;
   if (Array.isArray(rooms)) for (const r of rooms) {
     const type = Number(r.type); if (!type) continue;
     let key = roomType[type] || ("type" + type);
