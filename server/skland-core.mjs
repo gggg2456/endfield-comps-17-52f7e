@@ -170,6 +170,22 @@ function normalizeDetail(details) {
   }
   return { account, fields, characters, weapons, operatorDetails, facilityLevels };
 }
+function arknightsRoles(binding) {
+  const out = []; const seen = new Set();
+  const walk = (x) => {
+    if (!x || typeof x !== "object") return;
+    if (Array.isArray(x)) { x.forEach(walk); return; }
+    const gameName = String(x.gameName || x.game || x.name || "");
+    const isEnd = /终末地|endfield/i.test(gameName);
+    if (!isEnd && x.uid && (x.nickName || x.nickname || x.name)) {
+      const uid = String(x.uid);
+      if (!seen.has(uid)) { seen.add(uid); out.push({ uid, name: x.nickName || x.nickname || x.name || "", server: x.channelName || x.serverName || "", gameName: gameName || "明日方舟", isDefault: !!x.isDefault }); }
+    }
+    Object.values(x).forEach(v => { if (v && typeof v === "object") walk(v); });
+  };
+  walk(binding);
+  return out;
+}
 async function fetchPayload(client, role) {
   let binding;
   try { binding = await client.collections.player.getBinding(); } catch (e) { e.qrStage = "绑定角色查询"; throw e; }
@@ -184,7 +200,7 @@ async function fetchPayload(client, role) {
   if (!acct.uid) acct.uid = chosen.roleId;
   if (!acct.server) acct.server = chosen.serverName || chosen.serverId;
   if (!acct.nickname) acct.nickname = chosen.name;
-  return { ...out, account: acct, roles, selectedRole: chosen };
+  return { ...out, account: acct, roles, selectedRole: chosen, arknightsRoles: arknightsRoles(binding) };
 }
 async function statelessQrCheck(ticket, device, origin) {
   if (!ticket || !device) return jsonResponse(400, { error: "缺少扫码票据或设备标识" }, origin);
